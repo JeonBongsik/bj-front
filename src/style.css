@@ -46,6 +46,13 @@
   --badge-gray: #4e5968;
   --badge-gray-bg: #eef0f3;
 
+  /* 자치구 권역 뱃지용. 기존 blue/orange/green을 재사용하고 두 색만 보탠다
+     (constants/districts.js의 DISTRICT_ZONES 참고) */
+  --badge-red: #f04452;
+  --badge-red-bg: #ffeff1;
+  --badge-purple: #7c5cff;
+  --badge-purple-bg: #f2effe;
+
   /* 간격 */
   --space-1: 4px;
   --space-2: 8px;
@@ -72,9 +79,17 @@
   --dim: rgba(25, 31, 40, 0.45);
 
   /* 타이포 — Pretendard는 index.html에서 CDN으로 받는다.
-     뒤의 스택은 CDN 실패 시 폴백이므로 지우지 말 것. */
-  --font-sans: Pretendard, system-ui, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', Roboto,
-    sans-serif;
+     뒤의 스택은 CDN 실패 시 폴백이므로 지우지 말 것.
+
+     🔴 맨 앞은 반드시 'Pretendard Variable'이다. index.html이 받는 건 variable 빌드
+     (pretendardvariable-dynamic-subset)이고, 그 CSS의 @font-face가 선언하는 이름이
+     정확히 'Pretendard Variable'이다. 여기에 'Pretendard'라고만 적어두면 이름이 안 맞아
+     @font-face가 아예 unloaded로 남고 화면 전체가 조용히 시스템 폰트(윈도우: Segoe UI
+     → 한글은 맑은 고딕)로 떨어진다. 에러도 경고도 없다 — 글자가 그냥 흐릿해질 뿐이라
+     눈치채기 어렵다. 실제로 그 상태였다.
+     'Pretendard'(두 번째)는 static 빌드로 갈아끼울 때를 위한 자리이므로 같이 둔다. */
+  --font-sans: 'Pretendard Variable', Pretendard, system-ui, 'Segoe UI', 'Apple SD Gothic Neo',
+    'Malgun Gothic', Roboto, sans-serif;
 
   /* 레이아웃 */
   --container-width: 1180px;

@@ -4,7 +4,7 @@
 // validator가 <script setup> 안에서 선언한 지역 변수를 참조하면 컴파일 에러가 난다
 // ("cannot reference locally declared variables"). 일반 <script>는 모듈 스코프라
 // 호이스팅된 defineProps에서도 안전하게 보인다.
-const TONES = ['blue', 'orange', 'green', 'gray']
+const TONES = ['blue', 'orange', 'green', 'gray', 'red', 'purple']
 </script>
 
 <script setup>
@@ -13,12 +13,13 @@ const TONES = ['blue', 'orange', 'green', 'gray']
 // 🔴 색만으로 의미를 전하지 않는다. 뱃지는 항상 텍스트 라벨을 동반한다.
 // 색맹 사용자에게 "파란 뱃지"와 "초록 뱃지"는 같은 회색이다. 시안 A11y 메모의 요구사항.
 //
-// tone은 4색이 전부다. 늘리고 싶으면 style.css의 뱃지 팔레트부터 늘려야 한다.
+// tone은 6색이 전부다. 늘리고 싶으면 style.css의 뱃지 팔레트부터 늘려야 한다.
 // (Phase 0 산출물이므로 트랙에서 임의로 추가하지 말 것)
+// red/purple은 자치구 권역 뱃지용으로 뒤에 추가됐다(constants/districts.js).
 import { computed } from 'vue'
 
 const props = defineProps({
-  // 뱃지 색. topics.js의 getTopicBadgeTone()이 주는 값을 그대로 넘기면 된다.
+  // 뱃지 색. districts.js의 getDistrictTone()이 주는 값을 그대로 넘기면 된다.
   tone: {
     type: String,
     default: 'gray',
@@ -43,7 +44,9 @@ const tone = computed(() => (TONES.includes(props.tone) ? props.tone : 'gray'))
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px var(--space-2);
+  /* 시안은 화면마다 4px 9px / 5px 11px로 갈리는데, 4px 9px 쪽이 다수(화면 02~04)라
+     그걸 따른다. 토큰 스케일에 없는 값이지만 시안이 실제로 쓰는 치수다. */
+  padding: 4px 9px;
   border-radius: var(--radius-chip);
   font-size: 12px;
   font-weight: 700;
@@ -69,6 +72,16 @@ const tone = computed(() => (TONES.includes(props.tone) ? props.tone : 'gray'))
 .tone-gray {
   background: var(--badge-gray-bg);
   color: var(--badge-gray);
+}
+
+.tone-red {
+  background: var(--badge-red-bg);
+  color: var(--badge-red);
+}
+
+.tone-purple {
+  background: var(--badge-purple-bg);
+  color: var(--badge-purple);
 }
 
 /* 배경을 빼고 테두리로만 구분한다. 카드 위에 얹을 때 뱃지가 너무 튀지 않게. */
