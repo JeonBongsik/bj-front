@@ -5,7 +5,7 @@
 //   - 커뮤니티(수다방) : 카토그램, 방금 올라온 글  → /posts
 //   - 공공데이터       : 카테고리 칩, 장소 캐러셀   → /places/:contentTypeId
 // 카토그램이 커뮤니티 쪽인 이유는 집계 대상이 장소가 아니라 게시글이기 때문이다.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { CATEGORIES } from '../constants/categories'
 import { getTopicBadgeTone } from '../constants/topics'
@@ -22,11 +22,14 @@ import PlaceCarousel from '../components/PlaceCarousel.vue'
 // 홈에 띄울 최신 게시글 수. 전체 목록은 /posts가 담당한다.
 const LATEST_POST_COUNT = 4
 
-// 캐러셀에 띄울 카테고리. 홈은 맛보기라 한 종류만 보여주고 나머지는 칩으로 보낸다.
-// 🔴 화면에는 label, API에는 category. 15번을 '축제·행사'로 요청하면 에러 없이 0건이 온다.
-const SHOWCASE = CATEGORIES[0]
-
 const router = useRouter()
+
+// 캐러셀에 지금 떠 있는 카테고리.
+//
+// 🔴 칩은 링크가 아니라 이 자리에서 캐러셀을 갈아끼우는 버튼이다.
+// /places/12로 보내버리면 사용자가 일곱 종류를 훑어보려고 홈과 목록을 일곱 번 왕복해야 한다.
+// 홈에서 훑어보다가 마음에 드는 카테고리에서 '전체보기'로 넘어가는 흐름이 맞다.
+const selected = ref(CATEGORIES[0])
 
 // 카토그램과 '방금 올라온 글'이 같은 목록을 쓴다. 요청은 한 번이다.
 const { data: posts, loading: postsLoading, error: postsError, run: loadPosts } = useAsync(
@@ -45,6 +48,25 @@ const {
 const latestPosts = computed(() => posts.value.slice(0, LATEST_POST_COUNT))
 
 /**
+ * 칩을 눌러 캐러셀의 카테고리를 바꾼다.
+ *
+ * 🔴 API에 보내는 건 label이 아니라 category다.
+ * 15번을 화면 표시명 '축제·행사'로 요청하면 에러 없이 조용히 0건이 온다.
+ *
+ * 칩을 빠르게 연타하면 요청이 여러 개 겹치는데, 먼저 보낸 게 나중에 도착하면
+ * 엉뚱한 카테고리 사진이 박힌다. useAsync가 requestId로 낡은 응답을 버려 준다.
+ *
+ * @param {{ contentTypeId: string, category: string, label: string }} category
+ */
+function selectCategory(category) {
+  // 이미 보고 있는 카테고리를 다시 누르면 목록이 깜빡이기만 한다.
+  if (category.contentTypeId === selected.value.contentTypeId) return
+
+  selected.value = category
+  loadPlaces(category.category)
+}
+
+/**
  * 캐러셀 카드 클릭 시.
  *
  * 🔴 장소 상세 모달(PlaceModal)을 띄우지 않는다. 홈은 맛보기 줄이고, 모달을 띄우면
@@ -52,7 +74,7 @@ const latestPosts = computed(() => posts.value.slice(0, LATEST_POST_COUNT))
  * 이어서 둘러볼 수 있고, 거기서 모달이 열린다.
  */
 function openPlace() {
-  router.push(`/places/${SHOWCASE.contentTypeId}`)
+  router.push(`/places/${selected.value.contentTypeId}`)
 }
 
 /**
@@ -68,8 +90,9 @@ function openChat() {
 }
 
 // 라우트 파라미터가 없는 화면이라 진입 시 한 번만 부르면 된다.
+// 이후 장소 목록은 칩이 다시 부른다.
 loadPosts()
-loadPlaces(SHOWCASE.category)
+loadPlaces(selected.value.category)
 </script>
 
 <template>
@@ -107,36 +130,46 @@ loadPlaces(SHOWCASE.category)
 
     <section class="panel">
       <h2 class="sr-only">카테고리</h2>
-      <!-- 라우트에는 contentTypeId, 화면에는 label.
-           한글을 URL에 넣지 않으려고 라우트를 숫자로 잡았다. -->
+      <!-- 🔴 링크가 아니라 버튼이다. 누르면 페이지를 옮기는 게 아니라 아래 캐러셀이 바뀐다.
+           RouterLink로 두면 스크린리더가 "링크"라고 읽어 이동을 예고하는데 실제로는
+           이동하지 않는다. 화면 일부를 바꾸는 조작은 button이 맞다.
+           지금 눌린 칩은 aria-pressed로 알린다 — 파란색만으로는 색맹 사용자가 못 읽는다. -->
       <ul class="chips">
         <li v-for="item in CATEGORIES" :key="item.contentTypeId">
-          <RouterLink
-            :to="`/places/${item.contentTypeId}`"
+          <button
+            type="button"
             class="chip"
-            :class="{ 'chip-on': item.contentTypeId === SHOWCASE.contentTypeId }"
+            :class="{ 'chip-on': item.contentTypeId === selected.contentTypeId }"
+            :aria-pressed="item.contentTypeId === selected.contentTypeId"
+            @click="selectCategory(item)"
           >
             {{ item.label }}
-          </RouterLink>
+          </button>
         </li>
       </ul>
     </section>
 
     <section class="panel">
       <div class="section-head">
-        <h2 class="section-title tight">{{ SHOWCASE.label }}</h2>
-        <RouterLink :to="`/places/${SHOWCASE.contentTypeId}`" class="more">전체보기</RouterLink>
+        <!-- 화면에는 label. API 요청값(category)이 아니다 — 15번은 '축제공연행사'로 보내지만
+             사용자에게는 '축제·행사'로 보인다. -->
+        <h2 class="section-title tight">{{ selected.label }}</h2>
+        <RouterLink :to="`/places/${selected.contentTypeId}`" class="more">전체보기</RouterLink>
       </div>
 
-      <AsyncState
-        :loading="placesLoading"
-        :error="placesError"
-        :empty="places.length === 0"
-        :empty-text="`${SHOWCASE.label} 정보를 불러오지 못했습니다.`"
-        @retry="loadPlaces(SHOWCASE.category)"
-      >
-        <PlaceCarousel :places="places" @select="openPlace" />
-      </AsyncState>
+      <!-- 🔴 aria-live: 칩을 눌러도 화면 아래쪽만 조용히 바뀌므로 스크린리더 사용자는
+           뭔가 바뀐 걸 알 수 없다. 눌린 칩에 포커스가 남아 있어 스스로 발견하지도 못한다. -->
+      <div aria-live="polite">
+        <AsyncState
+          :loading="placesLoading"
+          :error="placesError"
+          :empty="places.length === 0"
+          :empty-text="`${selected.label} 정보를 불러오지 못했습니다.`"
+          @retry="loadPlaces(selected.category)"
+        >
+          <PlaceCarousel :places="places" @select="openPlace" />
+        </AsyncState>
+      </div>
     </section>
 
     <section class="panel">
@@ -288,12 +321,16 @@ loadPlaces(SHOWCASE.category)
 .chip {
   display: block;
   padding: 10px 18px;
+  /* button의 기본 스타일을 지운다 — 안 지우면 브라우저 UA 폰트(13px Arial)가 나온다. */
+  border: none;
+  font: inherit;
+  cursor: pointer;
+
   border-radius: var(--radius-input);
   background: var(--color-input-bg);
   color: var(--color-text-weak);
   font-size: 14px;
   font-weight: 600;
-  text-decoration: none;
   transition:
     background var(--transition),
     color var(--transition);
@@ -304,7 +341,12 @@ loadPlaces(SHOWCASE.category)
   color: var(--color-primary);
 }
 
-/* 아래 캐러셀에 지금 떠 있는 카테고리. 선택 상태가 아니라 "여기 보이는 게 이것"이라는 표시다. */
+.chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 아래 캐러셀에 지금 떠 있는 카테고리 */
 .chip-on {
   background: var(--color-primary);
   color: #fff;

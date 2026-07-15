@@ -54,6 +54,12 @@ function scrollByStep(direction) {
 watch(
   () => props.places,
   async () => {
+    // 🔴 목록이 바뀌면 맨 앞으로 되돌린다.
+    // 홈에서 관광지를 한참 오른쪽으로 밀어놓고 문화시설 칩을 누르면, 스크롤 위치가 그대로
+    // 남아 새 목록의 중간부터 보인다. 사용자는 칩을 눌렀을 뿐인데 첫 장을 못 본다.
+    // behavior를 안 주면 CSS의 scroll-behavior: smooth를 타서 새 목록이 주르륵 되감긴다.
+    rail.value?.scrollTo({ left: 0, behavior: 'instant' })
+
     await nextTick()
     updateEdges()
   },
