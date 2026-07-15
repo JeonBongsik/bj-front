@@ -1,48 +1,60 @@
 import client from './client'
+import { normalizePost, normalizePosts } from './normalize'
 
 // 목업 스위치. 이 줄을 공용 모듈로 빼면 목업을 꺼도 목업 청크가 배포물에 남는다.
 // 자세한 이유는 locations.js의 주석 참고.
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
+// 🔴 조회 함수는 목업/실서버 어느 쪽을 타든 반드시 normalize를 통과시킨다.
+// 한쪽만 통과시키면 VITE_USE_MOCK을 끄는 순간 화면이 조용히 무너진다.
+// 어댑터가 무슨 일을 하는지는 normalize.js 참고.
+
 /**
  * 게시글 목록을 조회한다.
  * 백엔드가 최신순으로 정렬해서 주므로 프론트에서 다시 정렬하지 않는다.
- * @returns {Promise<Array>} 게시글 배열
+ * @returns {Promise<Array<Object>>} 정규화된 게시글 배열
  */
 export async function fetchPosts() {
   if (USE_MOCK) {
     const { mockFetchPosts } = await import('./mock/posts.mock')
-    return mockFetchPosts()
+    return normalizePosts(await mockFetchPosts())
   }
 
   const response = await client.get('/api/posts')
-  return response.data
+  return normalizePosts(response.data)
 }
 
 /**
  * 게시글 하나를 조회한다.
  * @param {number|string} id 게시글 ID
- * @returns {Promise<Object>} 게시글 객체
+ * @returns {Promise<Object>} 정규화된 게시글 객체
  */
 export async function fetchPost(id) {
   if (USE_MOCK) {
     const { mockFetchPost } = await import('./mock/posts.mock')
-    return mockFetchPost(id)
+    return normalizePost(await mockFetchPost(id))
   }
 
   const response = await client.get(`/api/posts/${id}`)
-  return response.data
+  return normalizePost(response.data)
 }
 
 /**
  * 게시글을 작성한다.
- * @param {{ title: string, content: string, password: string }} payload
+ *
+ * 🔴 topic은 백엔드 요청 body에 넣지 않는다.
+ * posts 테이블에 topic 컬럼이 없어서 모르는 필드를 보내면 422/400이 날 수 있다.
+ * 주제는 화면 전용 파생값이므로 목업 모드에서만 인메모리 배열에 보관하고,
+ * 실서버 모드에서는 조용히 버려진 뒤 normalize가 id 해시로 다시 채운다.
+ * 백엔드에 컬럼이 생기면 아래 client.post의 body에 topic을 추가하면 된다.
+ *
+ * @param {{ title: string, content: string, password: string, topic?: string }} payload
  * @returns {Promise<{ message: string, post_id: number }>}
  */
-export async function createPost({ title, content, password }) {
+export async function createPost({ title, content, password, topic }) {
   if (USE_MOCK) {
     const { mockCreatePost } = await import('./mock/posts.mock')
-    return mockCreatePost({ title, content, password })
+    return mockCreatePost({ title, content, password, topic })
   }
 
   const response = await client.post('/api/posts', { title, content, password })
@@ -51,14 +63,17 @@ export async function createPost({ title, content, password }) {
 
 /**
  * 게시글을 수정한다. 비밀번호 불일치 시 403이 발생한다.
+ *
+ * 🔴 createPost와 같은 이유로 topic은 백엔드 body에서 뺀다.
+ *
  * @param {number|string} id 게시글 ID
- * @param {{ title: string, content: string, password: string }} payload
+ * @param {{ title: string, content: string, password: string, topic?: string }} payload
  * @returns {Promise<{ message: string }>}
  */
-export async function updatePost(id, { title, content, password }) {
+export async function updatePost(id, { title, content, password, topic }) {
   if (USE_MOCK) {
     const { mockUpdatePost } = await import('./mock/posts.mock')
-    return mockUpdatePost(id, { title, content, password })
+    return mockUpdatePost(id, { title, content, password, topic })
   }
 
   const response = await client.put(`/api/posts/${id}`, { title, content, password })

@@ -1,15 +1,50 @@
 /* 전역 디자인 토큰 */
 /* 컴포넌트별 스타일은 각 .vue의 scoped CSS에 둔다. 여기에는 토큰과 최소 리셋만. */
+/*
+ * 🔴 이 파일은 Phase 0 산출물이자 4트랙 공용 계약이다.
+ * 트랙에서 여기를 고치면 다른 트랙이 조용히 깨진다. 부족한 토큰이 있으면
+ * 직접 추가하지 말고 보고할 것.
+ *
+ * 팔레트는 시안(토스풍)을 그대로 옮긴 것이다. 기존 변수명은 전부 유지하고
+ * 값만 갈아끼웠으므로, 아직 리스타일하지 않은 화면도 참조가 깨지지 않는다.
+ */
 :root {
-  /* 색상 — 중립 팔레트 */
-  --color-primary: #2563eb;
-  --color-primary-weak: #eff6ff;
-  --color-text: #1f2937;
-  --color-text-weak: #6b7280;
-  --color-bg: #f9fafb;
+  /* 색상 — 파란 포인트 1색 */
+  --color-primary: #3182f6;
+  --color-primary-hover: #1b64da;
+  --color-primary-strong: #1f6fe5;
+  --color-primary-weak: #eaf2ff;
+
+  /* 텍스트 — 잉크(제목)에서 흐린 메타까지 6단계.
+     단계가 많아 보이지만 시안이 실제로 이만큼 쓴다. */
+  --color-ink: #191f28;
+  --color-text: #333d4b;
+  --color-text-weak: #4e5968;
+  --color-text-weaker: #6b7684;
+  --color-text-muted: #8b95a1;
+  --color-text-faint: #adb5bd;
+
+  /* 표면 */
+  --color-bg: #f2f4f6;
   --color-surface: #ffffff;
-  --color-border: #e5e7eb;
-  --color-danger: #dc2626;
+  --color-fill: #f7f8fa;
+  --color-border: #eef0f3;
+  --color-input-bg: #f2f4f6;
+
+  --color-danger: #e5484d;
+  --color-danger-weak: #feecec;
+  --color-hot: #ff6b4a;
+
+  /* 뱃지 팔레트 — 4색 이내.
+     🔴 색만으로 의미를 전하지 않는다. BaseBadge는 항상 텍스트 라벨을 동반한다. */
+  --badge-blue: #3182f6;
+  --badge-blue-bg: #eaf2ff;
+  --badge-orange: #f76707;
+  --badge-orange-bg: #fff0e6;
+  --badge-green: #1aa87d;
+  --badge-green-bg: #e5f7f0;
+  --badge-gray: #4e5968;
+  --badge-gray-bg: #eef0f3;
 
   /* 간격 */
   --space-1: 4px;
@@ -18,19 +53,34 @@
   --space-4: 24px;
   --space-5: 40px;
 
-  /* 모서리 */
+  /* 모서리 — 용도별로 나뉜다. 시안이 칩 8 / 버튼 12 / 입력 14 / 카드 16 /
+     알약 20 / 모달 22로 전부 다르게 쓰기 때문에 sm·md 두 개로는 못 담는다. */
   --radius-sm: 4px;
   --radius-md: 8px;
+  --radius-chip: 8px;
+  --radius-btn: 12px;
+  --radius-input: 14px;
+  --radius-card: 16px;
+  --radius-pill: 20px;
+  --radius-modal: 22px;
 
   /* 그림자 */
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-card-hover: 0 12px 28px -12px rgba(0, 0, 0, 0.22);
+  --shadow-modal: 0 30px 80px -24px rgba(0, 0, 0, 0.55);
+  --shadow-fab: 0 14px 30px -8px rgba(49, 130, 246, 0.6);
+  --dim: rgba(25, 31, 40, 0.45);
 
-  /* 타이포 */
-  --font-sans: system-ui, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', Roboto, sans-serif;
+  /* 타이포 — Pretendard는 index.html에서 CDN으로 받는다.
+     뒤의 스택은 CDN 실패 시 폴백이므로 지우지 말 것. */
+  --font-sans: Pretendard, system-ui, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', Roboto,
+    sans-serif;
 
   /* 레이아웃 */
-  --container-width: 1120px;
+  --container-width: 1180px;
   --header-height: 60px;
+
+  --transition: 0.16s ease;
 
   font: 16px/1.5 var(--font-sans);
   color: var(--color-text);
@@ -51,10 +101,34 @@ body {
   margin: 0;
 }
 
-/* 유일한 공용 클래스 — 중앙 정렬 래퍼 */
+/* 중앙 정렬 래퍼 */
 .container {
   width: 100%;
   max-width: var(--container-width);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-3);
+  /* 시안 프레임의 좌우 패딩은 40px다. */
+  padding: var(--space-4) var(--space-5);
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: var(--space-4) var(--space-3);
+  }
+}
+
+/* 헤드라인 자간 — 토스풍의 핵심 중 하나.
+   제목 요소에 붙여 쓴다. 본문에는 쓰지 않는다(시안 기준 본문은 기본 자간). */
+.tight {
+  letter-spacing: -0.03em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

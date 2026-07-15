@@ -1,6 +1,7 @@
 <script setup>
 // 앱 셸 — 헤더 + 라우터 뷰
 import AppHeader from './components/AppHeader.vue'
+import ChatWidget from './components/ChatWidget.vue'
 </script>
 
 <template>
@@ -10,7 +11,8 @@ import AppHeader from './components/AppHeader.vue'
     <RouterView />
   </main>
 
-  <!-- 챗봇 위젯(ChatWidget) 자리 — 전역 플로팅으로 이후 단계에서 추가한다. -->
+  <!-- 전역 플로팅. 라우트가 없으므로 화면을 옮겨 다녀도 대화가 유지된다. -->
+  <ChatWidget />
 </template>
 
 <style scoped>

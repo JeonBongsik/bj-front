@@ -13,6 +13,9 @@ const props = defineProps({
   alt: { type: String, default: '' },
   // 플레이스홀더에 띄울 한글 카테고리명
   category: { type: String, default: '' },
+  // 고정 높이(px). 시안의 그리드 카드는 158px, 캐러셀은 다른 치수를 쓴다.
+  // null이면 4:3 비율로 자란다.
+  height: { type: Number, default: null },
 })
 
 const failed = ref(false)
@@ -31,7 +34,9 @@ watch(
 </script>
 
 <template>
-  <div class="place-image">
+  <!-- height를 주면 고정 높이가 aspect-ratio를 대신한다.
+       둘 다 걸리면 브라우저는 height를 따르므로 aspect-ratio는 자연히 무시된다. -->
+  <div class="place-image" :style="height === null ? null : { height: `${height}px` }">
     <!-- 한 화면에 카드 100장이 깔리므로 lazy는 선택이 아니라 필수 -->
     <img
       v-if="!showPlaceholder"
@@ -62,7 +67,9 @@ watch(
         <circle cx="8.5" cy="9.5" r="1.5" />
         <path d="M21 15l-5-5-4.5 4.5L9 12l-6 6" />
       </svg>
-      <span v-if="category" class="placeholder-text">{{ category }}</span>
+      <!-- 카테고리를 알면 그걸, 모르면 "이미지 없음"을 띄운다.
+           빈 회색 칸만 남으면 로딩이 덜 된 것처럼 보인다. -->
+      <span class="placeholder-text">{{ category || '이미지 없음' }}</span>
     </div>
   </div>
 </template>
@@ -73,8 +80,8 @@ watch(
   aspect-ratio: 4 / 3;
   width: 100%;
   overflow: hidden;
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
+  border-radius: var(--radius-card);
+  background: var(--color-fill);
 }
 
 .image {
@@ -92,15 +99,16 @@ watch(
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  background: var(--color-bg);
+  background: var(--color-fill);
 }
 
 .placeholder-icon {
-  color: var(--color-border);
+  color: var(--color-text-faint);
 }
 
 .placeholder-text {
-  font-size: 14px;
-  color: var(--color-text-weak);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
 }
 </style>

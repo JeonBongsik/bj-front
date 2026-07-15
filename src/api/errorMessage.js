@@ -29,3 +29,18 @@ export function toErrorMessage(err) {
 
   return GENERIC_MESSAGE
 }
+
+/**
+ * 없는 리소스(404)인지 판별한다.
+ *
+ * 이 함수가 여기 있는 이유: 백엔드 응답 규약(상태 코드)을 아는 곳을 이 파일 하나로 묶기 위함이다.
+ * 화면이 err.response.status === 404를 직접 쓰기 시작하면 규약이 컴포넌트로 새고,
+ * 이 파일 맨 위 주석("컴포넌트는 이 규약을 몰라야 한다")이 거짓이 된다.
+ *
+ * 쓰임새: 404는 다시 시도해도 소용없으므로 AsyncState의 retryable을 false로 넘긴다.
+ * @param {unknown} err AxiosError 또는 그 밖의 에러
+ * @returns {boolean}
+ */
+export function isNotFound(err) {
+  return err?.response?.status === 404
+}

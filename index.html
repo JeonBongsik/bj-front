@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LocalHub</title>
+    <!-- Pretendard — 시안 룩앤필의 근간. 서브셋 동적 로딩본이라 한글 전체를 받지 않는다.
+         CDN이 죽어도 style.css의 --font-sans 폴백 스택으로 떨어질 뿐 화면은 살아 있다. -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
   </head>
   <body>
     <div id="app"></div>

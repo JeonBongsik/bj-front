@@ -75,27 +75,44 @@ const errorMessage = computed(() => toErrorMessage(props.error))
 
 .state-text {
   margin: 0;
-  color: var(--color-text-weak);
+  color: var(--color-text-muted);
+  font-size: 15px;
 }
 
 .error-text {
   margin: 0;
   color: var(--color-danger);
+  font-size: 15px;
+  font-weight: 500;
 }
 
+/* BaseButton의 ghost 변형과 같은 모양이지만 여기서 직접 그린다.
+   AsyncState는 모든 화면이 까는 잎사귀 래퍼라 다른 컴포넌트에 기대지 않게 둔다.
+   BaseButton의 ghost 스타일을 바꾸면 여기도 같이 맞춰야 한다. */
 .retry {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--radius-btn);
+  background: var(--color-fill);
+  color: var(--color-text-weak);
   font: inherit;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
+  transition:
+    background var(--transition),
+    color var(--transition);
 }
 
 .retry:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  background: var(--color-border);
+  color: var(--color-ink);
+}
+
+.retry:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* 움직임을 줄이도록 설정한 사용자에게는 회전을 멈춘다. */
