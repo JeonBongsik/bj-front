@@ -1,0 +1,60 @@
+/* 전역 디자인 토큰 */
+/* 컴포넌트별 스타일은 각 .vue의 scoped CSS에 둔다. 여기에는 토큰과 최소 리셋만. */
+:root {
+  /* 색상 — 중립 팔레트 */
+  --color-primary: #2563eb;
+  --color-primary-weak: #eff6ff;
+  --color-text: #1f2937;
+  --color-text-weak: #6b7280;
+  --color-bg: #f9fafb;
+  --color-surface: #ffffff;
+  --color-border: #e5e7eb;
+  --color-danger: #dc2626;
+
+  /* 간격 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+
+  /* 모서리 */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  /* 그림자 */
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  /* 타이포 */
+  --font-sans: system-ui, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', Roboto, sans-serif;
+
+  /* 레이아웃 */
+  --container-width: 1120px;
+  --header-height: 60px;
+
+  font: 16px/1.5 var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* 유일한 공용 클래스 — 중앙 정렬 래퍼 */
+.container {
+  width: 100%;
+  max-width: var(--container-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3);
+}

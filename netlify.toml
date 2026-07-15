@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# SPA(History 모드) — 모든 경로를 index.html로 넘겨 새로고침 시 404를 막는다.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
