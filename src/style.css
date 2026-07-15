@@ -85,10 +85,21 @@
   font: 16px/1.5 var(--font-sans);
   color: var(--color-text);
   background: var(--color-bg);
+
+  /* 폰트에 없는 굵기를 가짜로 만들지 않는다. Pretendard Variable은 굵기 전 범위를
+     실제로 갖고 있으므로 합성이 필요 없고, CDN이 죽어 폴백(Segoe UI 등)으로
+     떨어졌을 때 800이 뭉개진 가짜 볼드로 그려지는 것도 막는다. */
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+
+  /* 🔴 여기 있던 렌더링 힌트 3종을 걷어냈다. 글자가 뭉개져 보이는 원인이었다.
+       text-rendering: optimizeLegibility
+         → 이름과 달리 "더 선명"해지지 않는다. 커닝·합자를 강제로 켜서 글리프를
+           소수점 위치에 앉히므로 브라우저가 픽셀 그리드에 맞추지 못한다.
+       -webkit-font-smoothing: antialiased / -moz-osx-font-smoothing: grayscale
+         → 서브픽셀 안티에일리어싱(기본값)을 끄고 그레이스케일 AA로 내린다.
+           획이 얇아지고 흐려진다. 값 이름이 "antialiased"라 좋아 보이지만
+           기본값(subpixel-antialiased)이 더 선명하다.
+     셋 다 지우면 브라우저 기본 렌더링으로 돌아간다. 그게 가장 선명하다. */
 }
 
 *,

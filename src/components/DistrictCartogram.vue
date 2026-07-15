@@ -227,7 +227,7 @@ function tileOf(district) {
 .lead {
   margin: 4px 0 var(--space-3);
   color: var(--color-text-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -271,14 +271,14 @@ function tileOf(district) {
 }
 
 .tile-name {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   /* 서대문·영등포·동대문은 46px 타일보다 넓다. 줄바꿈되면 숫자가 밀려 나간다. */
   white-space: nowrap;
 }
 
 .tile-count {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 800;
 }
 

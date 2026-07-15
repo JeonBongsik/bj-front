@@ -240,7 +240,7 @@ function onSubmit() {
   margin: 0;
   /* 파란 헤더 위의 흐린 흰색. 토큰 팔레트에 on-primary 계열이 없어 시안 값을 그대로 쓴다. */
   color: #cfe1ff;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -299,7 +299,7 @@ function onSubmit() {
   max-width: 84%;
   margin: 0;
   padding: 14px 16px;
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.6;
   /* 🔴 답변에 \n이 들어온다. 이게 없으면 한 덩어리로 뭉친다. */
   white-space: pre-line;
@@ -383,7 +383,7 @@ function onSubmit() {
   background: var(--color-input-bg);
   color: var(--color-text);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 15px;
 }
 
 .input::placeholder {

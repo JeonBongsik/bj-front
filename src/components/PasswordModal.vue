@@ -136,7 +136,7 @@ function onSubmit() {
 .description {
   margin: var(--space-2) 0 20px;
   color: var(--color-text-muted);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 500;
   line-height: 1.6;
 }
