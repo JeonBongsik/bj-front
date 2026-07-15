@@ -8,7 +8,7 @@ const TONES = ['blue', 'orange', 'green', 'gray', 'red', 'purple']
 </script>
 
 <script setup>
-// 뱃지 — 카테고리·주제·상태를 표시하는 작은 칩
+// 뱃지 — 카테고리·자치구·정보성 표시를 위한 작은 칩
 //
 // 🔴 색만으로 의미를 전하지 않는다. 뱃지는 항상 텍스트 라벨을 동반한다.
 // 색맹 사용자에게 "파란 뱃지"와 "초록 뱃지"는 같은 회색이다. 시안 A11y 메모의 요구사항.
@@ -48,7 +48,7 @@ const tone = computed(() => (TONES.includes(props.tone) ? props.tone : 'gray'))
      그걸 따른다. 토큰 스케일에 없는 값이지만 시안이 실제로 쓰는 치수다. */
   padding: 4px 9px;
   border-radius: var(--radius-chip);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
