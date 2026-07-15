@@ -83,7 +83,7 @@ const pages = computed(() => {
   background: var(--color-fill);
   color: var(--color-text-weak);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
   transition:

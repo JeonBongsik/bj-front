@@ -51,10 +51,16 @@ const address = computed(() => formatAddress(props.place))
 </template>
 
 <style scoped>
+/* 🔴 카드에 껍데기가 없다 — 테두리·그림자·배경·안쪽 패딩 전부.
+   시안의 장소 카드는 화면 01(홈 캐러셀)·06(목록 그리드) 둘 다 "이미지 + 그 아래
+   흰 배경 위 캡션"이 전부다. 예전에 여기 있던 흰 카드 껍데기는 시안에 없던 것이고,
+   홈이 시안과 달라 보이던 두 번째 원인이었다. 모서리는 PlaceImage가 스스로 깎는다. */
 .card {
   /* button의 기본 스타일을 지운다 */
   width: 100%;
   padding: 0;
+  border: none;
+  background: none;
   font: inherit;
   color: inherit;
   text-align: left;
@@ -64,24 +70,14 @@ const address = computed(() => formatAddress(props.place))
   flex-direction: column;
   /* button에는 브라우저 UA 스타일시트가 align-items: flex-start를 건다.
      보통은 무의미하지만 display: flex를 주는 순간 교차축 정렬로 살아나서
-     .body가 카드 폭만큼 늘어나지 않고 내용 너비(fit-content)로 줄어든다.
-     지금은 .body에 배경·테두리가 없어 티가 안 나지만, 나중에 넣는 순간
-     드러나는 잠복 결함이라 미리 stretch로 되돌려 둔다. */
+     .body가 카드 폭만큼 늘어나지 않고 내용 너비(fit-content)로 줄어든다. */
   align-items: stretch;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-  transition:
-    transform var(--transition),
-    box-shadow var(--transition);
+  transition: transform var(--transition);
 }
 
-/* 시안: 카드 hover는 살짝 떠오른다 */
+/* 시안: 카드 hover는 살짝 떠오른다. 그림자는 없다 — 껍데기가 없으니 띄울 판도 없다. */
 .card:hover {
   transform: translateY(-5px);
-  box-shadow: var(--shadow-card-hover);
 }
 
 .card:focus-visible {
@@ -89,14 +85,15 @@ const address = computed(() => formatAddress(props.place))
   outline-offset: 2px;
 }
 
+/* 시안: 이미지와 제목 사이 12~13px. 좌우 패딩은 없다 — 캡션이 이미지와 왼쪽을 맞춘다. */
 .body {
-  padding: var(--space-3);
+  padding: 12px 0 0;
 }
 
 /* 제목이 길어도 두 줄에서 끊어 카드 높이를 고르게 유지한다. */
 .title {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.4;
   color: var(--color-ink);
@@ -108,20 +105,12 @@ const address = computed(() => formatAddress(props.place))
 
 /* 시안 기준 주소는 한 줄 말줄임 */
 .meta {
-  margin: var(--space-2) 0 0;
-  font-size: 13px;
+  margin: 5px 0 0;
+  font-size: 15px;
   font-weight: 500;
   color: var(--color-text-muted);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-/* PlaceImage는 단독 사용(PlaceModal)을 전제로 자체 border-radius를 갖는다.
-   여기 카드 안에서는 .card가 overflow: hidden으로 클리핑을 이미 책임지므로
-   이미지 자신의 라운딩은 필요 없고, 오히려 카드 본문과 맞닿는 하단 모서리에서
-   이중으로 깎여 흰 배경이 비친다. 카드 안에서만 0으로 덮는다. */
-:deep(.place-image) {
-  border-radius: 0;
 }
 </style>

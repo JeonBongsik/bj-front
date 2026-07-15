@@ -107,7 +107,7 @@ watch(
 }
 
 .placeholder-text {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--color-text-muted);
 }

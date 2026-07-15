@@ -113,7 +113,7 @@ const NAV = [
 }
 
 .brand-name {
-  font-size: 20px;
+  font-size: 25px;
   font-weight: 800;
   color: var(--color-ink);
 }
@@ -124,7 +124,7 @@ const NAV = [
   border-radius: var(--radius-pill);
   background: var(--color-primary-weak);
   color: var(--color-primary);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   /* 🔴 없으면 좁은 폭에서 '서'/'울'이 두 줄로 쪼개진다. */
   white-space: nowrap;
@@ -139,7 +139,7 @@ const NAV = [
 
 .nav-link {
   color: var(--color-text-weaker);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;

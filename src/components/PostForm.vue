@@ -156,7 +156,7 @@ function onSubmit() {
   display: block;
   margin-bottom: 9px;
   color: var(--color-text);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -173,7 +173,7 @@ function onSubmit() {
   background: var(--color-input-bg);
   color: var(--color-ink);
   font: inherit;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 500;
 }
 
@@ -220,14 +220,14 @@ function onSubmit() {
 .hint {
   margin: var(--space-2) 0 0;
   color: var(--color-text-faint);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
 }
 
 .error {
   margin: var(--space-3) 0 0;
   color: var(--color-danger);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
 }
 
@@ -245,7 +245,7 @@ function onSubmit() {
   border: none;
   border-radius: var(--radius-input);
   font: inherit;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   cursor: pointer;
   transition:

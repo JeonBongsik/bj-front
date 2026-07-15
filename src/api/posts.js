@@ -42,16 +42,14 @@ export async function fetchPost(id) {
 /**
  * 게시글을 작성한다.
  *
- * 🔴 district는 아직 백엔드 요청 body에 넣지 않는다.
- * posts 테이블에 district 컬럼이 없다. 팀원 쪽 Pydantic 모델이 extra='forbid'면
- * 모르는 필드에 422가 나서 글쓰기 자체가 터진다. 컬럼이 확인되기 전에 보내는 건
- * 이득 없는 도박이라, 목업 모드에서만 인메모리 배열에 보관하고 실서버 모드에서는
- * 조용히 버려진 뒤 normalize가 id 해시로 다시 채운다.
+ * 🔴 district는 선택이 아니라 필수다. 백엔드 posts.district가 nullable=False이고
+ * Pydantic이 25개 자치구 목록으로 검증한다. 빼고 보내면 422가 나서 글쓰기가 통째로 터진다.
+ *   { "type": "missing", "loc": ["body", "district"], "msg": "Field required" }
+ * 목록에 없는 구를 보내도 422다("유효하지 않은 서울시 자치구 구역입니다").
  *
- * 🔴 컬럼이 생기면 아래 client.post의 body에 district만 추가하면 끝이다.
- * (updatePost도 같이 고칠 것)
+ * 성공 응답은 201이다(200 아님). axios는 2xx를 다 통과시키므로 분기할 필요는 없다.
  *
- * @param {{ title: string, content: string, password: string, district?: string }} payload
+ * @param {{ title: string, content: string, password: string, district: string }} payload
  * @returns {Promise<{ message: string, post_id: number }>}
  */
 export async function createPost({ title, content, password, district }) {
@@ -60,17 +58,18 @@ export async function createPost({ title, content, password, district }) {
     return mockCreatePost({ title, content, password, district })
   }
 
-  const response = await client.post('/api/posts', { title, content, password })
+  const response = await client.post('/api/posts', { title, content, password, district })
   return response.data
 }
 
 /**
  * 게시글을 수정한다. 비밀번호 불일치 시 403이 발생한다.
  *
- * 🔴 createPost와 같은 이유로 district는 백엔드 body에서 뺀다.
+ * 🔴 createPost와 마찬가지로 district는 필수다. 백엔드 PostUpdate가 요구하므로
+ * "제목만 고치는" 요청에도 반드시 실어 보내야 한다. 부분 수정(PATCH)은 없다.
  *
  * @param {number|string} id 게시글 ID
- * @param {{ title: string, content: string, password: string, district?: string }} payload
+ * @param {{ title: string, content: string, password: string, district: string }} payload
  * @returns {Promise<{ message: string }>}
  */
 export async function updatePost(id, { title, content, password, district }) {
@@ -79,7 +78,7 @@ export async function updatePost(id, { title, content, password, district }) {
     return mockUpdatePost(id, { title, content, password, district })
   }
 
-  const response = await client.put(`/api/posts/${id}`, { title, content, password })
+  const response = await client.put(`/api/posts/${id}`, { title, content, password, district })
   return response.data
 }
 

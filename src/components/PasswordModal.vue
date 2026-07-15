@@ -129,14 +129,14 @@ function onSubmit() {
   /* 닫기 버튼과 겹치지 않게 오른쪽을 비워 둔다. */
   margin: 0 var(--space-4) 0 0;
   color: var(--color-ink);
-  font-size: 21px;
+  font-size: 25px;
   font-weight: 800;
 }
 
 .description {
   margin: var(--space-2) 0 20px;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 500;
   line-height: 1.6;
 }
@@ -149,7 +149,7 @@ function onSubmit() {
   background: var(--color-input-bg);
   color: var(--color-ink);
   font: inherit;
-  font-size: 16px;
+  font-size: 18px;
   /* 시안의 마스킹 점은 널찍하게 벌어져 있다. */
   letter-spacing: 0.35em;
 }
@@ -166,7 +166,7 @@ function onSubmit() {
 .error {
   margin: var(--space-2) 0 0;
   color: var(--color-danger);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
 }
 
@@ -183,7 +183,7 @@ function onSubmit() {
   border: none;
   border-radius: var(--radius-input);
   font: inherit;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   cursor: pointer;
   transition:

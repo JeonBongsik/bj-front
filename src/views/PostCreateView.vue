@@ -21,9 +21,8 @@ async function onSubmit({ title, content, district, password }) {
   errorMessage.value = ''
 
   try {
-    // 🔴 district는 api/posts.js가 알아서 처리한다.
-    // 목업에서는 인메모리 배열에 저장하고, 실서버에서는 body에서 빠진다
-    // (posts 테이블에 district 컬럼이 아직 없어 보내면 422/400 위험).
+    // 🔴 district는 백엔드 필수 항목이다. 빼고 보내면 422다.
+    // 폼이 빈 값으로는 제출을 막으므로(PostForm의 canSubmit) 여기까지 왔다면 값이 있다.
     // 응답은 { message, post_id }다. 방금 쓴 글로 바로 보내준다.
     const { post_id } = await createPost({ title, content, district, password })
     router.push(`/posts/${post_id}`)
@@ -66,20 +65,20 @@ async function onSubmit({ title, content, district, password }) {
 .title {
   margin: 0 0 6px;
   color: var(--color-ink);
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 800;
 }
 
 .subtitle {
   margin: 0 0 30px;
   color: var(--color-text-muted);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 500;
 }
 
 @media (max-width: 640px) {
   .title {
-    font-size: 28px;
+    font-size: 30px;
   }
 }
 </style>

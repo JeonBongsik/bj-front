@@ -136,20 +136,20 @@ watch(
 .title {
   margin: 0 0 6px;
   color: var(--color-ink);
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 800;
 }
 
 .subtitle {
   margin: 0 0 30px;
   color: var(--color-text-muted);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 500;
 }
 
 @media (max-width: 640px) {
   .title {
-    font-size: 28px;
+    font-size: 30px;
   }
 }
 </style>

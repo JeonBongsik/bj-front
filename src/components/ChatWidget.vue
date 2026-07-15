@@ -8,7 +8,7 @@
 // 배경 스크롤을 잠그면 안 되고, 사용자가 뒤 화면을 보면서 물어볼 수 있어야 한다.
 //
 // 대화 히스토리와 전송은 스토어가 갖는다. 이 컴포넌트는 표시와 열고 닫기만 안다.
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ArrowUp, X } from '@lucide/vue'
 import { useChatStore } from '../stores/chat'
 
@@ -64,6 +64,28 @@ async function send(text) {
 function onSubmit() {
   send(draft.value)
 }
+
+/**
+ * 다른 화면이 "챗봇 열어줘"라고 보내는 신호.
+ *
+ * 🔴 열림 상태(open)는 이 컴포넌트 안의 ref라 바깥에서 직접 못 건드린다. 그렇다고
+ * 이것만을 위해 스토어에 상태를 만들면 열고 닫기의 주인이 둘로 갈라진다.
+ * 그래서 바깥은 window 이벤트로 신호만 보내고, 여는 판단은 여기가 한다.
+ *
+ * 지금 보내는 곳: HomeView의 히어로 CTA "챗봇한테 물어보기".
+ * 이미 열려 있으면 watch(open)이 안 돌아 포커스가 안 가므로 여기서 직접 넣는다.
+ */
+function openFromEvent() {
+  if (open.value) {
+    nextTick(() => inputEl.value?.focus())
+    return
+  }
+
+  open.value = true
+}
+
+onMounted(() => window.addEventListener('localhub:chat-open', openFromEvent))
+onBeforeUnmount(() => window.removeEventListener('localhub:chat-open', openFromEvent))
 </script>
 
 <template>
@@ -166,7 +188,7 @@ function onSubmit() {
   color: #fff;
   box-shadow: var(--shadow-fab);
   font: inherit;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   cursor: pointer;
   transition: background var(--transition);
@@ -232,7 +254,7 @@ function onSubmit() {
 .head-title {
   margin: 0;
   color: #fff;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 800;
 }
 
@@ -240,7 +262,7 @@ function onSubmit() {
   margin: 0;
   /* 파란 헤더 위의 흐린 흰색. 토큰 팔레트에 on-primary 계열이 없어 시안 값을 그대로 쓴다. */
   color: #cfe1ff;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
 }
 
@@ -252,7 +274,7 @@ function onSubmit() {
   background: transparent;
   color: #cfe1ff;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -299,7 +321,7 @@ function onSubmit() {
   max-width: 84%;
   margin: 0;
   padding: 14px 16px;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.6;
   /* 🔴 답변에 \n이 들어온다. 이게 없으면 한 덩어리로 뭉친다. */
   white-space: pre-line;
@@ -349,7 +371,7 @@ function onSubmit() {
   background: var(--color-primary-weak);
   color: var(--color-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: background var(--transition);
@@ -383,7 +405,7 @@ function onSubmit() {
   background: var(--color-input-bg);
   color: var(--color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .input::placeholder {

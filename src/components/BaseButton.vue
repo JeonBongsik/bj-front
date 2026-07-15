@@ -77,19 +77,19 @@ const attrs = computed(() =>
 .size-sm {
   height: 36px;
   padding: 0 var(--space-3);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .size-md {
   height: 44px;
   padding: 0 var(--space-4);
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .size-lg {
   height: 54px;
   padding: 0 var(--space-5);
-  font-size: 17px;
+  font-size: 19px;
 }
 
 .variant-filled {

@@ -7,6 +7,7 @@
 //
 // 8단계의 PasswordModal이 이 껍데기를 그대로 재사용한다.
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { X } from '@lucide/vue'
 import { lockBodyScroll, unlockBodyScroll } from '../composables/useScrollLock'
 
 const props = defineProps({
@@ -134,7 +135,12 @@ onUnmounted(() => {
         :aria-label="label"
         tabindex="-1"
       >
-        <button type="button" class="close" aria-label="닫기" @click="emit('close')">×</button>
+        <!-- 🔴 ×(텍스트 글리프)가 아니라 벡터 아이콘이다. 글리프는 폰트마다 크기·굵기·
+             세로 위치가 제각각이라 원 안에서 미묘하게 어긋난다(핸드오프 README도
+             아이콘은 lucide로 교체를 전제한다). ChatWidget의 닫기와 같은 아이콘이다. -->
+        <button type="button" class="close" aria-label="닫기" @click="emit('close')">
+          <X :size="18" :stroke-width="2.5" aria-hidden="true" />
+        </button>
         <slot />
       </div>
     </div>
@@ -172,6 +178,12 @@ onUnmounted(() => {
   outline: none;
 }
 
+/* 🔴 닫기 버튼은 자기 배경을 반드시 갖는다.
+   예전엔 background: transparent에 회색(#8b95a1) 글리프여서, 대비가 "그 순간 뒤에
+   무슨 이미지가 깔렸는가"에 좌우됐다. 장소 상세 팝업은 썸네일이 패널 맨 위까지
+   올라오므로 버튼이 사진 위에 그대로 얹힌다 — 실측 대비가 흰 배경에서 3.04:1,
+   밝은 사진 위에서 2.18:1, 하늘색 사진 위에서 1.55:1로 무너졌다(아이콘 기준 3:1).
+   흰 원을 깔면 뒤에 무엇이 오든 잉크 대비가 16.6:1로 고정된다. */
 .close {
   position: absolute;
   top: var(--space-3);
@@ -184,11 +196,14 @@ onUnmounted(() => {
   height: 32px;
   border: none;
   border-radius: 50%;
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: 20px;
-  line-height: 1;
+  background: var(--color-surface);
+  color: var(--color-ink);
   cursor: pointer;
+  /* 흰 패널 위(비밀번호 모달)에서는 원이 배경에 묻히므로 옅은 테두리로 형태를 남기고,
+     사진 위(장소 상세)에서는 그림자가 버튼을 띄운다. 두 경우 다 한 벌로 해결된다. */
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    0 2px 8px rgba(25, 31, 40, 0.16);
   transition:
     background var(--transition),
     color var(--transition);

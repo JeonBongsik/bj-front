@@ -19,8 +19,8 @@ import BaseButton from '../components/BaseButton.vue'
 import PostListItem from '../components/PostListItem.vue'
 import Pagination from '../components/Pagination.vue'
 
-// 한 페이지에 보여줄 글 수. 목업이 80건대라 8~9페이지가 되어 페이지네이션이 제 몫을 한다.
-const PAGE_SIZE = 10
+// 한 페이지에 보여줄 글 수. 스크롤 없이 목록 전체가 한눈에 들어오는 높이에 맞췄다.
+const PAGE_SIZE = 4
 
 const LATEST = 'latest'
 const POPULAR = 'popular'

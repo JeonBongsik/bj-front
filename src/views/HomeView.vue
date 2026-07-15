@@ -185,8 +185,9 @@ loadPlaces(selected.value.category).then(() => {
             </p>
 
             <div class="cta">
-              <!-- 시안의 히어로 CTA는 15px/700에 높이 ≈46px다.
-                   BaseButton의 lg(54px/17px)는 시안보다 확연히 크고, md(44px/15px)가 가장 가깝다. -->
+              <!-- 시안의 히어로 CTA는 15px/700에 높이 ≈46px다. BaseButton의 lg(54px)는
+                   시안보다 확연히 크고 md(44px)가 가장 가깝다. 전역 타이포 상향으로
+                   md의 글자는 17px이 됐다(높이는 그대로 44px). -->
               <BaseButton to="/posts" size="md">게시판 구경하기</BaseButton>
 
               <!-- 🔴 여기만 BaseButton을 안 쓴다.
@@ -345,14 +346,14 @@ loadPlaces(selected.value.category).then(() => {
   margin: 0;
   /* --color-primary(#3182f6)는 흰 배경에서 3.71:1로 미달. 한 단계 진한 파랑으로. */
   color: var(--color-primary-strong);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 800;
 }
 
 /* 🔴 .tight(-0.03em)를 안 쓴다. 시안은 h1만 -0.035em으로 더 조여져 있다. */
 .hero-title {
   margin: 12px 0 0;
-  font-size: 46px;
+  font-size: 56px;
   font-weight: 800;
   line-height: 1.28;
   letter-spacing: -0.035em;
@@ -363,7 +364,7 @@ loadPlaces(selected.value.category).then(() => {
   max-width: 420px;
   margin: var(--space-3) 0 0;
   color: var(--color-text-weak);
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 600;
   line-height: 1.65;
 }
@@ -392,7 +393,7 @@ loadPlaces(selected.value.category).then(() => {
   /* 연한 파랑 배경(#eaf2ff) 위라 --color-primary는 3.3:1로 미달한다. */
   color: var(--color-primary-hover);
   font: inherit;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -448,7 +449,7 @@ loadPlaces(selected.value.category).then(() => {
   border-radius: var(--radius-input);
   background: var(--color-input-bg);
   color: var(--color-text-weak);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   transition:
     background var(--transition),
@@ -496,7 +497,7 @@ loadPlaces(selected.value.category).then(() => {
 /* 🔴 .tight(-0.03em)를 안 쓴다. 시안 h2는 -0.02em이다. */
 .section-title {
   margin: 0;
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--color-ink);
@@ -505,7 +506,7 @@ loadPlaces(selected.value.category).then(() => {
 .more {
   /* --color-text-muted(#8b95a1)는 3.04:1로 미달. 보조 링크 느낌은 유지하면서 4.6:1로. */
   color: var(--color-text-weaker);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 800;
   text-decoration: none;
   white-space: nowrap;
@@ -553,7 +554,7 @@ loadPlaces(selected.value.category).then(() => {
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--color-ink);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -562,7 +563,7 @@ loadPlaces(selected.value.category).then(() => {
      1.95:1이었다 — 흰 종이에 흰 글씨나 다름없다. 굵기를 아무리 올려도 안 읽힌다.
      시안이 이 색을 쓰지만 시안은 명암비를 재지 않았다. 6.7:1로 올린다. */
   color: var(--color-text-weak);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -591,7 +592,7 @@ loadPlaces(selected.value.category).then(() => {
   }
 
   .hero-title {
-    font-size: 34px;
+    font-size: 38px;
   }
 
   .hero-visual {
@@ -609,7 +610,7 @@ loadPlaces(selected.value.category).then(() => {
   /* 34px로는 "서울을 아는 사람들의"가 한 줄에 안 들어가 '의'만 다음 줄로 떨어진다.
      <br>로 끊어 둔 두 줄이 세 줄이 되면서 의도한 리듬이 깨진다. */
   .hero-title {
-    font-size: 28px;
+    font-size: 32px;
   }
 
   .recent {

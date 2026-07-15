@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-card);
   background: var(--color-fill);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   text-align: center;
 }
@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
 
 /* Leaflet 기본 UI를 시안 톤으로 맞춘다 */
 :deep(.leaflet-control-attribution) {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 :deep(.leaflet-container) {

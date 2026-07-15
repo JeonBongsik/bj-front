@@ -76,13 +76,13 @@ const errorMessage = computed(() => toErrorMessage(props.error))
 .state-text {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .error-text {
   margin: 0;
   color: var(--color-danger);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 500;
 }
 
@@ -97,7 +97,7 @@ const errorMessage = computed(() => toErrorMessage(props.error))
   background: var(--color-fill);
   color: var(--color-text-weak);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
   transition:

@@ -21,10 +21,24 @@ export function toErrorMessage(err) {
   // 🔴 typeof 검사가 필수다.
   // FastAPI의 422(검증 실패)는 detail이 문자열이 아니라 배열로 온다.
   // 검사를 빼면 화면에 [object Object]가 찍힌다.
+  // 403(비밀번호 불일치)·404가 이 경로로 온다.
   if (typeof detail === 'string' && detail.trim() !== '') return detail
 
+  // 422는 detail이 배열이다: [{ type, loc, msg, input }, ...]
+  // 첫 항목의 msg만 쓴다. 여러 필드가 한꺼번에 틀리는 경우는 폼이 막고 있어서
+  // 실제로는 거의 없고, 있더라도 한 줄짜리 자리에 여러 문장을 밀어넣을 수 없다.
+  if (Array.isArray(detail) && detail.length > 0) {
+    const msg = detail[0]?.msg
+    if (typeof msg === 'string' && msg.trim() !== '') {
+      // pydantic이 ValueError 메시지 앞에 "Value error, "를 붙인다. 사용자에게 보일 말이 아니다.
+      // 벗겨내면 백엔드가 쓴 한국어 문구가 그대로 나온다
+      // (예: "유효하지 않은 서울시 자치구 구역입니다. 올바른 예시: 종로구...").
+      return msg.replace(/^Value error, /, '')
+    }
+  }
+
   // response가 아예 없으면 네트워크 실패 · 타임아웃(client.js의 10초) · CORS다.
-  // 백엔드 미배포인 지금 가장 흔한 경로다.
+  // Render 무료 플랜은 유휴 시 잠들어 첫 요청이 10초를 넘길 수 있는데, 그것도 여기로 온다.
   if (!err?.response) return NETWORK_MESSAGE
 
   return GENERIC_MESSAGE

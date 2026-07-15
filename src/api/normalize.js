@@ -3,7 +3,7 @@
 // ★ 이번 설계의 핵심. 모든 게시글 응답이 통과하는 단일 지점이다.
 //
 // 왜 있나:
-// 디자인 시안이 백엔드보다 앞서 있다. 시안은 조회수·댓글수·썸네일·자치구를
+// 디자인 시안이 백엔드보다 앞서 있다. 시안은 조회수·댓글수·자치구를
 // 전제하지만 실제 /api/posts가 주는 건 id/title/content/created_at 넷이 전부다.
 // 화면마다 "이 필드가 있으면… 없으면…"을 흩뿌리는 대신, 여기서 한 번에 채워
 // 컴포넌트가 항상 완전한 객체만 보게 한다.
@@ -94,8 +94,7 @@ export function pickDistrict(id) {
  *   district: string,
  *   viewCount: number,
  *   commentCount: number,
- *   thumbnail: string|null,
- * }} 모든 필드가 항상 채워진 객체 (thumbnail만 null 가능)
+ * }} 모든 필드가 항상 채워진 객체
  */
 export function normalizePost(raw) {
   return {
@@ -111,10 +110,6 @@ export function normalizePost(raw) {
     district: raw.district ?? pickDistrict(raw.id),
     viewCount: raw.view_count ?? seededInt(raw.id, 'view', 30, 2400),
     commentCount: raw.comment_count ?? seededInt(raw.id, 'comment', 0, 24),
-
-    // 썸네일은 지어내지 않는다 — 없으면 null을 주고 리스트가 텍스트 카드로 폴백한다.
-    // 게시글 이미지는 자치구·조회수와 달리 "그럴듯하게 지어낼" 수 있는 값이 아니다.
-    thumbnail: raw.thumbnail ?? null,
   }
 }
 

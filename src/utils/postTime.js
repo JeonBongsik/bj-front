@@ -1,22 +1,16 @@
-// 게시글 시각 표시 — 목록의 상대 시간("5시간 전")과 상세의 절대 시각("2026.07.14 21:32")
+// 게시글 시각 표시 — 목록의 상대 시간("5시간 전")과 상세의 절대 시각("2026.07.15 21:32")
 //
-// formatDate.js는 "2026.07.14"까지만 준다. 시안의 수다방 리스트 메타는
+// formatDate.js는 "2026.07.15"까지만 준다. 시안의 수다방 리스트 메타는
 // "5시간 전 / 어제 / 3일 전"이고 상세 메타는 분 단위 절대 시각이라 둘 다 여기서 만든다.
 //
-// 🔴 formatDate.js가 "new Date()로 파싱하지 말 것"이라고 경고하는 이유는,
-// created_at("2026-07-14T15:30:00")에 타임존 표기가 없어서 날짜만 뽑을 때 로컬 해석이
-// 날짜를 하루 밀 수 있기 때문이다. 그런데 상대 시간은 "지금"과 빼야 해서 Date가 꼭 필요하다.
-// 그래서 문자열을 정규식으로 뜯어 new Date(y, m-1, d, h, mi, s)로 조립한다 —
-// 이 생성자는 인자를 로컬 시간으로 해석하므로, 타임존 없는 문자열을 로컬 시각으로 읽겠다는
-// 의도가 코드에 그대로 드러난다. Date.parse가 문자열 형식에 따라 UTC로도 로컬로도 해석하는
-// 것과 달리 여기엔 모호함이 없다.
-//
-// 목업의 created_at이 로컬 시간으로 만들어지고(posts.mock.js의 formatCreatedAt) 백엔드도
-// 한국 시간을 내려주므로, 한국에서 보는 한 이 해석이 맞다.
+// 🔴 파싱은 직접 하지 않고 formatDate.js의 parseCreatedAt에 맡긴다.
+// created_at이 타임존 없는 UTC라는 사실을 아는 곳을 한 군데로 묶기 위해서다.
+// 여기서 따로 파싱하면 두 파일의 해석이 갈라질 수 있고, 그 어긋남은 9시간짜리라
+// 화면을 봐도 "왜 시간이 이상하지" 정도로만 보여 원인을 찾기 어렵다.
+// 아래 시:분·날짜 계산이 전부 로컬 게터인 이유도 같다 — parseCreatedAt이 UTC로
+// 읽어준 절대 시각을, 보는 사람의 시간대로 옮겨서 표시한다.
 
-import { formatDate } from './formatDate'
-
-const PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/
+import { formatDate, parseCreatedAt } from './formatDate'
 
 const MINUTE = 60 * 1000
 const HOUR = 60 * MINUTE
@@ -26,28 +20,7 @@ const DAY = 24 * HOUR
 // "23일 전"은 사람이 못 세는 숫자다. 그쯤 되면 날짜가 더 친절하다.
 const RELATIVE_LIMIT_DAYS = 7
 
-/**
- * created_at을 로컬 시각의 Date로 바꾼다.
- * @param {unknown} createdAt "2026-07-14T15:30:00"
- * @returns {Date|null} 형식이 다르면 null
- */
-function parseLocal(createdAt) {
-  if (typeof createdAt !== 'string') return null
-
-  const match = PATTERN.exec(createdAt)
-  if (!match) return null
-
-  const date = new Date(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-    Number(match[4]),
-    Number(match[5]),
-    Number(match[6]),
-  )
-
-  return Number.isNaN(date.getTime()) ? null : date
-}
+const pad = (n) => String(n).padStart(2, '0')
 
 /** 그 날의 자정(로컬)을 ms로 준다. */
 function startOfDay(date) {
@@ -69,12 +42,13 @@ function calendarDaysBetween(from, to) {
  *
  * @param {unknown} createdAt 백엔드의 created_at
  * @param {Date} [now] 기준 시각. 테스트에서 고정하려고 열어 둔다.
- * @returns {string} "방금" | "3분 전" | "5시간 전" | "어제" | "3일 전" | "2026.07.14" | ''
+ * @returns {string} "방금" | "3분 전" | "5시간 전" | "어제" | "3일 전" | "2026.07.15" | ''
  */
 export function formatRelativeTime(createdAt, now = new Date()) {
-  const date = parseLocal(createdAt)
+  const date = parseCreatedAt(createdAt)
   if (!date) return ''
 
+  // 둘 다 절대 시각이므로 시간대와 무관하게 이 뺄셈은 옳다.
   const diff = now.getTime() - date.getTime()
 
   // 🔴 미래 시각이 올 수 있다(클라이언트 시계가 느리거나, 서버와 시간대가 어긋나거나).
@@ -96,15 +70,12 @@ export function formatRelativeTime(createdAt, now = new Date()) {
 /**
  * 상세 메타에 쓸 절대 시각을 만든다.
  * @param {unknown} createdAt 백엔드의 created_at
- * @returns {string} "2026.07.14 21:32" 또는 ''
+ * @returns {string} "2026.07.15 21:32" 또는 ''
  */
 export function formatDateTime(createdAt) {
-  const datePart = formatDate(createdAt)
-  if (!datePart) return ''
+  const date = parseCreatedAt(createdAt)
+  if (!date) return ''
 
-  // 날짜는 멀쩡한데 시:분이 안 잡히는 형식이라면 날짜만이라도 보여준다.
-  const match = PATTERN.exec(createdAt)
-  if (!match) return datePart
-
-  return `${datePart} ${match[4]}:${match[5]}`
+  // 🔴 시:분을 문자열에서 꺼내면 UTC 시각이 그대로 찍힌다. 로컬 게터로 변환해서 쓴다.
+  return `${formatDate(createdAt)} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }

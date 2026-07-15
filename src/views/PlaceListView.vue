@@ -170,10 +170,10 @@ watch(
   margin-bottom: var(--space-1);
 }
 
-/* 시안: 페이지 h1은 30px/800 */
+/* 시안의 페이지 h1은 30px/800. 전역 타이포 상향(style.css 주석 참고) 2회로 34px이다. */
 .title {
   margin: 0;
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 800;
   color: var(--color-ink);
 }
@@ -181,7 +181,7 @@ watch(
 .lede {
   margin: 0 0 22px;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 500;
 }
 
@@ -223,7 +223,7 @@ watch(
   background: none;
   color: var(--color-ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 500;
 }
 
@@ -239,7 +239,7 @@ watch(
 .search-count {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -252,6 +252,15 @@ watch(
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 20px;
+}
+
+/* 🔴 min-width가 없으면 4열이 제각각 넓어지고 페이지에 가로 스크롤이 생긴다.
+   1fr은 minmax(auto, 1fr)이라 트랙의 최소값이 아이템의 min-content가 되는데,
+   카드 안 주소가 white-space: nowrap이라 min-content가 주소 한 줄 전체 너비다.
+   ("서울특별시 서초구 반포대로 333 (반포동, 래미안 원베일리)" 같은 게 실제로 온다)
+   0으로 낮춰야 트랙이 균등해지고, 그래야 주소의 말줄임도 비로소 동작한다. */
+.grid > li {
+  min-width: 0;
 }
 
 /* 태블릿 2열 → 모바일 1열 */
@@ -267,7 +276,7 @@ watch(
   }
 
   .title {
-    font-size: 24px;
+    font-size: 28px;
   }
 }
 </style>

@@ -11,7 +11,6 @@ import { computed } from 'vue'
 import { MapPin, Phone } from '@lucide/vue'
 import { formatAddress } from '../utils/formatAddress'
 import { getCategoryByName } from '../constants/categories'
-import { getImageLicenseLabel } from '../constants/imageLicense'
 import BaseModal from './BaseModal.vue'
 import BaseBadge from './BaseBadge.vue'
 import PlaceImage from './PlaceImage.vue'
@@ -33,18 +32,19 @@ const categoryLabel = computed(
   () => getCategoryByName(props.place?.category)?.label ?? props.place?.category ?? '',
 )
 
-// 이미지 출처 표기. 기능 명세서의 라이선스 근거다.
-// cpyrhtDivCd는 firstimage와 1:1로 대응하므로(실측 불일치 0건)
-// 이미지가 없으면 이 문구도 자연히 사라진다.
-const licenseLabel = computed(() => getImageLicenseLabel(props.place?.cpyrhtDivCd))
+// 🔴 이미지 저작권 문구를 팝업에서 뺐다.
+// cpyrhtDivCd 필드 자체는 응답에 그대로 남아 있다 — 지운 건 화면 표기뿐이다.
+//
+// 다만 실측상 Type1(94건)·Type3(504건) 둘 다 '출처표시'가 붙은 라이선스이므로
+// 출처는 어딘가에 반드시 남아야 한다. 여기 있던 "이미지 저작권: 출처표시"는
+// 라이선스 종류만 말하고 정작 출처(한국관광공사)를 안 밝혀서 출처표시 구실을
+// 못 하고 있었다. 제출용 기능 명세서의 데이터 출처·라이선스 목록이 그 자리다.
 </script>
 
 <template>
   <BaseModal :open="place !== null" :label="place?.title ?? ''" @close="$emit('close')">
     <!-- place가 null이면 BaseModal이 아무것도 그리지 않으므로 여기는 안전하다 -->
     <div v-if="place" class="content">
-      <!-- 썸네일과 라이선스 문구는 한 덩어리다. 문구가 없을 때도 아래 간격이
-           흔들리지 않도록 둘을 함께 감싸고 바깥에서 한 번만 띄운다. -->
       <div class="thumb">
         <PlaceImage
           :src="place.firstimage"
@@ -52,9 +52,6 @@ const licenseLabel = computed(() => getImageLicenseLabel(props.place?.cpyrhtDivC
           :category="categoryLabel"
           :height="180"
         />
-
-        <!-- 이미지가 있을 때만 뜬다 -->
-        <p v-if="licenseLabel" class="license">이미지 저작권: {{ licenseLabel }}</p>
       </div>
 
       <BaseBadge tone="blue">{{ categoryLabel }}</BaseBadge>
@@ -100,17 +97,10 @@ const licenseLabel = computed(() => getImageLicenseLabel(props.place?.cpyrhtDivC
   margin-bottom: var(--space-3);
 }
 
-.license {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-faint);
-  font-size: 11px;
-  font-weight: 500;
-}
-
 .title {
-  /* 시안 23px/800 */
+  /* 시안은 23px/800. 전역 타이포 상향(style.css 주석 참고) 2회로 27px이다. */
   margin: var(--space-2) 0 var(--space-2);
-  font-size: 23px;
+  font-size: 27px;
   font-weight: 800;
   line-height: 1.35;
   color: var(--color-ink);
@@ -125,7 +115,7 @@ const licenseLabel = computed(() => getImageLicenseLabel(props.place?.cpyrhtDivC
   gap: 7px;
   margin: 0 0 var(--space-2);
   color: var(--color-text-weaker);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   line-height: 1.5;
   /* 긴 주소가 모달 밖으로 삐져나가지 않게 */
