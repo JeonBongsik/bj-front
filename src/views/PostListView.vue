@@ -1,20 +1,19 @@
 <script setup>
 // 수다방 — 커뮤니티 게시판 목록
-// 담당 범위: 주제 세그먼트 + 지역 필터 + 검색 + 정렬 + 목록 + 페이지네이션
+// 담당 범위: 지역 필터 + 검색 + 정렬 + 목록 + 페이지네이션
 //
 // 🔴 검색·필터·정렬·페이지네이션이 전부 클라이언트다.
 // 백엔드에 q/sort/page/size 파라미터가 없다. 전체를 받아 여기서 거르고 자른다.
 // (GET /api/posts는 최신순으로 정렬된 배열 하나를 줄 뿐이다)
 //
-// 수다방은 카테고리가 없는 단일 익명 게시판이다. /places/...(공공데이터)와는 별개 기능이고,
-// 여기 세그먼트의 "주제"는 공공데이터 카테고리와 다른 축이다(constants/topics.js 참고).
+// 수다방은 카테고리가 없는 단일 익명 게시판이다. /places/...(공공데이터)와는 별개 기능이다.
+// 글을 거르는 축은 지역(자치구) 하나뿐이다.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Search } from '@lucide/vue'
 import { fetchPosts } from '../api/posts'
 import { useAsync } from '../composables/useAsync'
 import { isDistrict } from '../constants/districts'
-import { ALL_TOPICS, TOPICS } from '../constants/topics'
 import AsyncState from '../components/AsyncState.vue'
 import BaseButton from '../components/BaseButton.vue'
 import PostListItem from '../components/PostListItem.vue'
@@ -33,7 +32,6 @@ const router = useRouter()
 const { data: posts, loading, error, run: load } = useAsync(fetchPosts, [])
 
 const query = ref('')
-const topic = ref(ALL_TOPICS)
 const sort = ref(LATEST)
 const page = ref(1)
 
@@ -60,7 +58,6 @@ const filtered = computed(() => {
   // 정렬을 최신순으로 되돌려도 백엔드가 준 순서가 이미 사라져 있다.
   const result = posts.value.filter((post) => {
     if (district.value && post.district !== district.value) return false
-    if (topic.value !== ALL_TOPICS && post.topic !== topic.value) return false
     if (!keyword) return true
 
     const title = (post.title ?? '').toLowerCase()
@@ -91,7 +88,6 @@ const paged = computed(() => {
 const emptyText = computed(() => {
   if (query.value.trim()) return '검색 결과가 없어요. 다른 검색어로 찾아보세요.'
   if (district.value) return `${district.value}에 올라온 글이 아직 없어요.`
-  if (topic.value !== ALL_TOPICS) return `'${topic.value}' 주제의 글이 아직 없어요.`
   return '아직 작성된 게시글이 없어요. 첫 글을 남겨 보세요!'
 })
 
@@ -100,7 +96,7 @@ const showCount = computed(() => Boolean(query.value.trim() || district.value))
 
 // 🔴 조건이 바뀌면 1페이지로 돌아간다.
 // 3페이지를 보다가 검색하면 결과는 1페이지뿐인데 3페이지에 머물러 빈 화면이 된다.
-watch([query, topic, sort, district], () => {
+watch([query, sort, district], () => {
   page.value = 1
 })
 
@@ -122,30 +118,6 @@ load()
     <div class="container">
       <h1 class="title tight">수다방</h1>
       <p class="subtitle">서울살이·여행 이야기를 익명으로 자유롭게 나눠요</p>
-
-      <!-- 주제 세그먼트. 라디오 그룹처럼 동작하므로 aria-pressed로 선택 상태를 알린다. -->
-      <div class="segments" role="group" aria-label="주제 선택">
-        <button
-          type="button"
-          class="segment"
-          :class="{ active: topic === ALL_TOPICS }"
-          :aria-pressed="topic === ALL_TOPICS"
-          @click="topic = ALL_TOPICS"
-        >
-          전체
-        </button>
-        <button
-          v-for="item in TOPICS"
-          :key="item.value"
-          type="button"
-          class="segment"
-          :class="{ active: topic === item.value }"
-          :aria-pressed="topic === item.value"
-          @click="topic = item.value"
-        >
-          {{ item.label }}
-        </button>
-      </div>
 
       <!-- 카토그램에서 넘어왔을 때만 뜬다. 필터가 걸린 걸 눈에 보이게 하고 끌 수 있게 한다. -->
       <div v-if="district" class="district-row">
@@ -222,63 +194,15 @@ load()
 .title {
   margin: 0 0 var(--space-1);
   color: var(--color-ink);
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 800;
 }
 
 .subtitle {
   margin: 0 0 22px;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 500;
-}
-
-.segments {
-  display: flex;
-  gap: var(--space-2);
-  margin-bottom: 20px;
-  /* 모바일에서 5개가 한 줄에 안 들어간다. 줄바꿈 대신 가로 스크롤로 민다 —
-     세그먼트가 두 줄이 되면 툴바까지 밀려 내려가 화면이 흐트러진다. */
-  overflow-x: auto;
-  /* 스크롤바가 뜨는 브라우저에서 칩이 잘리지 않게 자리를 준다. */
-  padding-bottom: var(--space-1);
-  scrollbar-width: none;
-}
-
-.segments::-webkit-scrollbar {
-  display: none;
-}
-
-.segment {
-  flex: none;
-  padding: 9px 18px;
-  border: none;
-  border-radius: var(--radius-btn);
-  background: var(--color-input-bg);
-  color: var(--color-text-weak);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background var(--transition),
-    color var(--transition);
-}
-
-.segment:hover:not(.active) {
-  background: var(--color-border);
-  color: var(--color-ink);
-}
-
-.segment:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.segment.active {
-  background: var(--color-primary);
-  color: #fff;
-  font-weight: 700;
 }
 
 .district-row {
@@ -296,7 +220,7 @@ load()
   border-radius: var(--radius-pill);
   background: var(--color-primary-weak);
   color: var(--color-primary);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -311,7 +235,7 @@ load()
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1;
   cursor: pointer;
   transition: background var(--transition);
@@ -328,7 +252,7 @@ load()
 
 .district-note {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
 }
 
@@ -366,7 +290,7 @@ load()
   background: var(--color-input-bg);
   color: var(--color-ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 500;
 }
 
@@ -394,7 +318,7 @@ load()
   background-position: right 12px center;
   color: var(--color-text-weak);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   appearance: none;
@@ -408,7 +332,7 @@ load()
 .count {
   margin: 0 0 var(--space-3);
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
 }
 
@@ -436,7 +360,7 @@ load()
 
 @media (max-width: 640px) {
   .title {
-    font-size: 26px;
+    font-size: 30px;
   }
 
   /* 검색바가 한 줄을 다 쓰고, 정렬·글쓰기가 그 아래로 내려간다. */

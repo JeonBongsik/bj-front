@@ -3,7 +3,7 @@
 // ★ 이번 설계의 핵심. 모든 게시글 응답이 통과하는 단일 지점이다.
 //
 // 왜 있나:
-// 디자인 시안이 백엔드보다 앞서 있다. 시안은 주제 뱃지·조회수·댓글수·썸네일·자치구를
+// 디자인 시안이 백엔드보다 앞서 있다. 시안은 조회수·댓글수·썸네일·자치구를
 // 전제하지만 실제 /api/posts가 주는 건 id/title/content/created_at 넷이 전부다.
 // 화면마다 "이 필드가 있으면… 없으면…"을 흩뿌리는 대신, 여기서 한 번에 채워
 // 컴포넌트가 항상 완전한 객체만 보게 한다.
@@ -17,7 +17,6 @@
 // 실연동으로 스위치를 넘기는 순간 화면이 안 무너지는 게 이 설계의 성패다.
 
 import { DISTRICTS } from '../constants/districts'
-import { TOPICS } from '../constants/topics'
 
 // 🔴 파생값은 반드시 id 기반 결정적이어야 한다.
 // Math.random()을 쓰면 새로고침할 때마다 같은 글의 조회수가 널뛰고 카토그램 색이
@@ -43,7 +42,7 @@ function hashString(str) {
 
 // salt를 섞는 이유: 같은 id로 여러 필드를 파생시키는데 salt가 없으면
 // 모든 필드가 같은 난수 하나에서 나와 서로 완벽히 상관된다
-// (조회수 높은 글이 항상 같은 주제가 되는 식).
+// (조회수 높은 글이 항상 같은 자치구가 되는 식).
 function seededInt(id, salt, min, max) {
   const value = hashString(`${salt}:${id}`)
   return min + (value % (max - min + 1))
@@ -84,15 +83,6 @@ export function pickDistrict(id) {
 }
 
 /**
- * id로 커뮤니티 주제를 결정적으로 고른다.
- * @param {number|string} id 게시글 id
- * @returns {string} 주제 값 ('일상' 등)
- */
-export function pickTopic(id) {
-  return TOPICS[seededInt(id, 'topic', 0, TOPICS.length - 1)].value
-}
-
-/**
  * 게시글 응답 하나를 화면이 쓰는 형태로 정규화한다.
  *
  * @param {Object} raw 백엔드(또는 목업) 응답 레코드
@@ -102,7 +92,6 @@ export function pickTopic(id) {
  *   content: string,
  *   createdAt: string,
  *   district: string,
- *   topic: string,
  *   viewCount: number,
  *   commentCount: number,
  *   thumbnail: string|null,
@@ -120,7 +109,6 @@ export function normalizePost(raw) {
 
     // ↓ 여기부터 백엔드에 없는 필드. 컬럼이 생기면 `?? …` 뒷부분을 지운다.
     district: raw.district ?? pickDistrict(raw.id),
-    topic: raw.topic ?? pickTopic(raw.id),
     viewCount: raw.view_count ?? seededInt(raw.id, 'view', 30, 2400),
     commentCount: raw.comment_count ?? seededInt(raw.id, 'comment', 0, 24),
 
