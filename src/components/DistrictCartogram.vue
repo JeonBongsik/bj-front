@@ -54,27 +54,37 @@ const TILE_LAYOUT = [
   { district: '관악구', column: 3, row: 6 },
 ]
 
-// 🔴 색 스케일을 연속 보간이 아니라 5단계 이산 램프로 둔 이유는 A11y다.
+// 🔴 색 스케일을 연속 보간이 아니라 이산 램프로 둔 이유는 A11y다.
 //
-// #eef3fb → #1f6fe5를 그라디언트로 보간하면 중간쯤(대략 70~95% 지점)에 잉크색으로도
-// 흰색으로도 대비 4.5:1을 못 넘기는 구간이 생긴다. 타일의 숫자는 13.5px 볼드라
-// large text가 아니어서 4.5:1이 필요한데, 데이터가 하필 그 구간에 떨어지면
-// 읽기 힘든 타일이 조용히 생긴다. 색을 데이터가 정하므로 눈으로 잡히지도 않는다.
+// #f4f7fc → #1f6fe5를 그라디언트로 보간하면 중간쯤에 잉크색으로도 흰색으로도
+// 대비 4.5:1을 못 넘기는 구간이 생긴다. 타일의 숫자는 13.5px 볼드라 large text가
+// 아니어서 4.5:1이 필요한데, 데이터가 하필 그 구간에 떨어지면 읽기 힘든 타일이
+// 조용히 생긴다. 색을 데이터가 정하므로 눈으로 잡히지도 않는다.
 //
-// 그래서 대비를 직접 계산해 통과하는 색만 골라 단계로 고정했다(모두 4.5:1 이상):
-//   #eef3fb 14.3 / #d4e2fb 11.5 / #93b8f7 8.2 / #3f86ee 4.6  ← 잉크 #191f28
-//   #1f6fe5 4.7                                              ← 흰색
-// 램프를 손대려면 대비를 다시 계산할 것. 눈대중으로 색을 바꾸면 이 보장이 깨진다.
+// 시안이 손으로 칠한 9색을 그대로 쓴다. 대비를 직접 계산해 전부 통과하는 걸 확인했다:
+//   #f4f7fc 15.4 / #eef3fb 14.9 / #e7eefb 14.2 / #d4e2fb 12.7 / #bcd3fa 10.9
+//   #93b8f7 8.2 / #6ba3f2 6.4 / #3f86ee 4.6                   ← 잉크 #191f28
+//   #1f6fe5 4.7                                               ← 흰색
+//
+// 🔴 글자색은 시안을 따르지 않는다. 시안은 #3f86ee(종로·마포·영등포)와
+// #6ba3f2(용산·송파)에 흰 글씨를 얹었는데 각각 3.6:1, 2.6:1로 기준 미달이다.
+// 같은 칠에 잉크를 쓰면 4.6:1, 6.4:1로 통과하므로 잉크가 맞다 — 색은 시안 그대로,
+// 글자만 읽히게 고친 것이다. 램프를 손대려면 대비를 다시 계산할 것.
 const SCALE = [
+  { fill: '#f4f7fc', ink: false },
   { fill: '#eef3fb', ink: false },
+  { fill: '#e7eefb', ink: false },
   { fill: '#d4e2fb', ink: false },
+  { fill: '#bcd3fa', ink: false },
   { fill: '#93b8f7', ink: false },
+  { fill: '#6ba3f2', ink: false },
   { fill: '#3f86ee', ink: false },
   { fill: '#1f6fe5', ink: true }, // 가장 진한 단계에서만 흰 글씨가 유리하다
 ]
 
-// 글이 한 건도 없는 구. 파란 램프의 맨 아래 칸(#eef3fb)과 구분해야 한다 —
-// 둘 다 파랗게 칠하면 "글 없음"과 "글 조금"이 같은 색으로 보인다.
+// 글이 한 건도 없는 구. 램프의 맨 아래 칸(#f4f7fc)과는 사실상 구분이 안 되는 회색이다
+// — 둘의 채널 차이가 2·3·6이라 눈으로는 같은 색이다. 그래도 문제가 안 되는 이유는
+// 타일이 숫자를 항상 같이 그리기 때문이다("0"이 곧 글 없음이다). 색에만 기대지 말 것.
 const EMPTY_FILL = '#f2f4f6'
 
 const TOP_RANK_COUNT = 3
@@ -134,7 +144,7 @@ function tileOf(district) {
     return { count, fill: EMPTY_FILL, ink: false }
   }
 
-  // ratio 1.0이 인덱스 5로 넘어가므로 잘라낸다.
+  // ratio 1.0(=최다 게시글 구)이 인덱스 9로 넘어가므로 마지막 칸으로 잘라낸다.
   const ratio = count / maxCount.value
   const step = SCALE[Math.min(SCALE.length - 1, Math.floor(ratio * SCALE.length))]
 
@@ -224,11 +234,13 @@ function tileOf(district) {
   white-space: nowrap;
 }
 
+/* --color-text-muted(#8b95a1)를 회색 판(#f7f8fa) 위에 얹으면 2.86:1로 한참 미달이다.
+   흐려 보이는 게 굵기 탓 같지만 실제로는 색이 너무 밝은 것이다. */
 .lead {
   margin: 4px 0 var(--space-3);
-  color: var(--color-text-muted);
+  color: var(--color-text-weak);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .grid {
@@ -272,7 +284,7 @@ function tileOf(district) {
 
 .tile-name {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   /* 서대문·영등포·동대문은 46px 타일보다 넓다. 줄바꿈되면 숫자가 밀려 나간다. */
   white-space: nowrap;
 }
@@ -302,6 +314,9 @@ function tileOf(district) {
   justify-content: space-between;
   gap: var(--space-2);
   margin-top: var(--space-3);
+  /* 좁은 화면에서는 범례와 TOP3가 한 줄에 못 들어간다. 억지로 붙들면 둘 다 쥐어짜여
+     "적음"이 "적/음" 두 줄로 깨진다. 자리가 없으면 TOP3를 아랫줄로 내린다. */
+  flex-wrap: wrap;
 }
 
 .scale {
@@ -311,17 +326,22 @@ function tileOf(district) {
 }
 
 .scale-label {
-  color: var(--color-text-muted);
+  /* 11px짜리 '적음/많음'이 2.86:1이었다. 범례는 색의 뜻을 설명하는 유일한 자리라
+     정작 이게 안 읽히면 카토그램 전체가 무슨 말인지 알 수 없어진다. */
+  color: var(--color-text-weak);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
+  /* 두 글자짜리 라벨이라 줄바꿈되면 곧바로 뭉개진다. */
+  white-space: nowrap;
 }
 
-/* 램프의 양 끝과 중간을 그대로 쓴다 — 범례가 타일 색과 다르면 범례가 거짓말이 된다. */
+/* 램프(SCALE)의 양 끝과 중간을 그대로 쓴다 — 범례가 타일 색과 다르면 범례가 거짓말이 된다.
+   SCALE을 고치면 여기 세 색도 같이 고칠 것. */
 .scale-bar {
   width: 76px;
   height: 8px;
   border-radius: 6px;
-  background: linear-gradient(90deg, #eef3fb, #93b8f7, #1f6fe5);
+  background: linear-gradient(90deg, #f4f7fc, #93b8f7, #1f6fe5);
 }
 
 .top {
@@ -329,6 +349,8 @@ function tileOf(district) {
   color: var(--color-text-weak);
   font-size: 12px;
   font-weight: 700;
+  /* 구 이름 사이에서 줄바꿈되면 "· 성\n동"처럼 지명이 쪼개진다. 통째로 아랫줄로 내린다. */
+  white-space: nowrap;
 }
 
 /* 화면에서는 숨기고 스크린리더에는 읽히는 텍스트.

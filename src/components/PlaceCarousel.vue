@@ -157,6 +157,17 @@ onBeforeUnmount(() => {
   min-height: 292px;
 }
 
+/* 🔴 PlaceCard의 주소 줄이 --color-text-muted(#8b95a1)라 흰 카드 위에서 3.04:1이다.
+   기준(4.5:1) 미달이라 100%에서 흐릿하게 뭉개져 보인다.
+   PlaceCard는 Phase 0 소유라 고칠 수 없어 캐러셀 안에서만 덮는다 —
+   같은 문제가 PlaceListView의 그리드에도 그대로 있으므로 Phase 0에 보고해 뒀다.
+   특정도: `.item :deep(.meta)`(0,2,0) > PlaceCard의 `.meta`(0,1,0)라
+   번들러의 CSS 삽입 순서와 무관하게 이긴다. */
+.item :deep(.meta) {
+  color: var(--color-text-weak);
+  font-weight: 600;
+}
+
 .arrow {
   position: absolute;
   /* 이미지(186px)의 세로 중앙쯤. 카드 아래 텍스트까지 포함한 중앙에 두면

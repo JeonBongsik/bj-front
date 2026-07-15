@@ -1,12 +1,16 @@
 <script setup>
-// 홈 — 히어로(문구 + 자치구 카토그램) / 카테고리 칩 / 장소 캐러셀 / 방금 올라온 글
+// 홈 — 히어로(문구 + 자치구 카토그램 + 카테고리 칩) / 장소 캐러셀 / 방금 올라온 글
 //
 // 두 축이 한 화면에 같이 있지만 서로 다른 기능이라는 걸 레이아웃으로도 드러낸다:
 //   - 커뮤니티(수다방) : 카토그램, 방금 올라온 글  → /posts
 //   - 공공데이터       : 카테고리 칩, 장소 캐러셀   → /places/:contentTypeId
 // 카토그램이 커뮤니티 쪽인 이유는 집계 대상이 장소가 아니라 게시글이기 때문이다.
+//
+// 🔴 이 화면은 흰 종이 한 장이다. 시안 화면 01은 nav·히어로·캐러셀·글목록이 전부
+// background:#fff이고 섹션은 padding으로만 나뉜다. 예전에 여기 있던 .panel(회색 위에
+// 뜬 흰 카드 4장 + 16px 고랑)은 시안에 없던 구조라 걷어냈다 — 토큰이 전부 맞는데도
+// 화면이 시안과 달라 보이던 원인이 그거였다. --color-bg는 홈에서 보이면 안 된다.
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { CATEGORIES, getCategoryByName } from '../constants/categories'
 import { getTopicBadgeTone } from '../constants/topics'
 import { fetchPosts } from '../api/posts'
@@ -18,11 +22,10 @@ import BaseBadge from '../components/BaseBadge.vue'
 import BaseButton from '../components/BaseButton.vue'
 import DistrictCartogram from '../components/DistrictCartogram.vue'
 import PlaceCarousel from '../components/PlaceCarousel.vue'
+import PlaceModal from '../components/PlaceModal.vue'
 
 // 홈에 띄울 최신 게시글 수. 전체 목록은 /posts가 담당한다.
 const LATEST_POST_COUNT = 4
-
-const router = useRouter()
 
 // 캐러셀에 지금 떠 있는 카테고리.
 //
@@ -118,25 +121,17 @@ function selectCategory(category) {
   loadPlaces(category.category)
 }
 
-/**
- * 캐러셀 카드 클릭 시.
- *
- * 🔴 장소 상세 모달(PlaceModal)을 띄우지 않는다. 홈은 맛보기 줄이고, 모달을 띄우면
- * 사용자가 카드 하나만 보고 다시 홈에 갇힌다. 목록 화면으로 보내면 같은 카테고리를
- * 이어서 둘러볼 수 있고, 거기서 모달이 열린다.
- */
-function openPlace() {
-  // selected가 아니라 shown이다 — 사용자가 방금 누른 카드는 화면에 떠 있는 그 카테고리다.
-  router.push(`/places/${shown.value.contentTypeId}`)
-}
+// 상세 팝업에 띄울 장소. null이면 닫힌 상태다.
+//
+// 🔴 상세 API가 없다. 캐러셀이 이미 들고 있는 레코드를 그대로 넘기므로 추가 요청이 0이다.
+// (목록 응답 12개 필드가 상세에 필요한 전부다 — PlaceListView와 똑같은 방식)
+const selectedPlace = ref(null)
 
 /**
  * 챗봇 위젯을 연다.
  *
- * 🔴 ChatWidget은 Track C 소유라 여기서 상태를 직접 건드릴 수 없고, 위젯의 열림 상태는
- * 스토어가 아니라 컴포넌트 안의 ref다. 그래서 전역 이벤트로 신호만 보낸다.
- * ChatWidget이 'localhub:chat-open'을 듣고 스스로 열어야 이 버튼이 동작한다.
- * (Track C에 리스너 추가를 요청해 둔 상태 — 그 전까지 이 버튼은 아무 일도 하지 않는다)
+ * 🔴 위젯의 열림 상태는 스토어가 아니라 ChatWidget 안의 ref라 여기서 직접 못 건드린다.
+ * 그래서 전역 이벤트로 신호만 보내고 ChatWidget이 이걸 듣고 스스로 연다.
  */
 function openChat() {
   window.dispatchEvent(new CustomEvent('localhub:chat-open'))
@@ -178,128 +173,157 @@ loadPlaces(selected.value.category).then(() => {
 </script>
 
 <template>
-  <div class="container">
-    <section class="panel hero">
-      <div class="hero-text">
-        <p class="eyebrow">SEOUL · 공공데이터 기반 지역 커뮤니티</p>
-        <h1 class="hero-title tight">서울을 아는 사람들의<br />익명 정보 광장</h1>
-        <p class="hero-lead">
-          회원가입 없이 자유롭게. 관광지·맛집·축제 정보를 주민과 여행자가 함께 나눕니다.
-        </p>
+  <div class="home">
+    <section class="hero">
+      <div class="row">
+        <div class="hero-row">
+          <div class="hero-text">
+            <p class="eyebrow">SEOUL · 공공데이터 기반 지역 커뮤니티</p>
+            <h1 class="hero-title">서울을 아는 사람들의<br />익명 정보 광장</h1>
+            <p class="hero-lead">
+              회원가입 없이 자유롭게. 관광지·맛집·축제 정보를 주민과 여행자가 함께 나눕니다.
+            </p>
 
-        <div class="cta">
-          <BaseButton to="/posts" size="lg">게시판 구경하기</BaseButton>
+            <div class="cta">
+              <!-- 시안의 히어로 CTA는 15px/700에 높이 ≈46px다.
+                   BaseButton의 lg(54px/17px)는 시안보다 확연히 크고, md(44px/15px)가 가장 가깝다. -->
+              <BaseButton to="/posts" size="md">게시판 구경하기</BaseButton>
 
-          <!-- 🔴 여기만 BaseButton을 안 쓴다.
-               시안의 보조 CTA는 연한 파랑(tonal)인데 BaseButton에는 filled/ghost/danger뿐이고
-               ghost는 회색 필이다. BaseButton은 Phase 0 소유라 변형을 추가할 수 없다.
-               scoped CSS로 색만 덮는 방법도 있지만, 그러면 .variant-ghost:hover와
-               특정도가 동점이라 어느 쪽이 이길지가 번들러의 CSS 삽입 순서에 달리게 된다 —
-               지금은 우연히 맞아도 나중에 조용히 뒤집힌다.
-               tonal 변형 추가는 Phase 0에 요청해 두고, 그때 이 버튼을 BaseButton으로 되돌린다. -->
-          <button type="button" class="cta-chat" @click="openChat">챗봇한테 물어보기</button>
+              <!-- 🔴 여기만 BaseButton을 안 쓴다.
+                   시안의 보조 CTA는 연한 파랑(tonal)인데 BaseButton에는 filled/ghost/danger뿐이고
+                   ghost는 회색 필이다. BaseButton은 Phase 0 소유라 변형을 추가할 수 없다.
+                   scoped CSS로 색만 덮는 방법도 있지만, 그러면 .variant-ghost:hover와
+                   특정도가 동점이라 어느 쪽이 이길지가 번들러의 CSS 삽입 순서에 달리게 된다 —
+                   지금은 우연히 맞아도 나중에 조용히 뒤집힌다.
+                   tonal 변형 추가는 Phase 0에 요청해 두고, 그때 이 버튼을 BaseButton으로 되돌린다. -->
+              <button type="button" class="cta-chat" @click="openChat">챗봇한테 물어보기</button>
+            </div>
+          </div>
+
+          <div class="hero-visual">
+            <!-- 로딩 중에 카토그램을 그리면 25개 구가 전부 0건으로 보인다.
+                 그건 "아직 모른다"가 아니라 "글이 없다"는 거짓말이라 상태를 먼저 태운다. -->
+            <AsyncState :loading="postsLoading" :error="postsError" @retry="loadPosts">
+              <DistrictCartogram :posts="posts" />
+            </AsyncState>
+          </div>
         </div>
-      </div>
 
-      <div class="hero-visual">
-        <!-- 로딩 중에 카토그램을 그리면 25개 구가 전부 0건으로 보인다.
-             그건 "아직 모른다"가 아니라 "글이 없다"는 거짓말이라 상태를 먼저 태운다. -->
-        <AsyncState :loading="postsLoading" :error="postsError" @retry="loadPosts">
-          <DistrictCartogram :posts="posts" />
-        </AsyncState>
-      </div>
-    </section>
+        <!-- 시안에서 칩은 독립된 구역이 아니라 히어로 블록의 마지막 줄이다. -->
+        <h2 class="sr-only">카테고리</h2>
+        <!-- 🔴 링크가 아니라 버튼이다. 누르면 페이지를 옮기는 게 아니라 아래 캐러셀이 바뀐다.
+             RouterLink로 두면 스크린리더가 "링크"라고 읽어 이동을 예고하는데 실제로는
+             이동하지 않는다. 화면 일부를 바꾸는 조작은 button이 맞다.
+             지금 눌린 칩은 aria-pressed로 알린다 — 파란색만으로는 색맹 사용자가 못 읽는다.
 
-    <section class="panel">
-      <h2 class="sr-only">카테고리</h2>
-      <!-- 🔴 링크가 아니라 버튼이다. 누르면 페이지를 옮기는 게 아니라 아래 캐러셀이 바뀐다.
-           RouterLink로 두면 스크린리더가 "링크"라고 읽어 이동을 예고하는데 실제로는
-           이동하지 않는다. 화면 일부를 바꾸는 조작은 button이 맞다.
-           지금 눌린 칩은 aria-pressed로 알린다 — 파란색만으로는 색맹 사용자가 못 읽는다. -->
-      <ul class="chips">
-        <li v-for="item in CATEGORIES" :key="item.contentTypeId">
-          <button
-            type="button"
-            class="chip"
-            :class="{ 'chip-on': item.contentTypeId === selected.contentTypeId }"
-            :aria-pressed="item.contentTypeId === selected.contentTypeId"
-            @click="selectCategory(item)"
-          >
-            {{ item.label }}
-          </button>
-        </li>
-      </ul>
-    </section>
-
-    <section class="panel">
-      <div class="section-head">
-        <!-- 화면에는 label. API 요청값(category)이 아니다 — 15번은 '축제공연행사'로 보내지만
-             사용자에게는 '축제·행사'로 보인다. -->
-        <h2 class="section-title tight">{{ shown.label }}</h2>
-        <RouterLink :to="`/places/${shown.contentTypeId}`" class="more">전체보기</RouterLink>
-      </div>
-
-      <!-- 🔴 aria-live: 칩을 눌러도 화면 아래쪽만 조용히 바뀌므로 스크린리더 사용자는
-           뭔가 바뀐 걸 알 수 없다. 눌린 칩에 포커스가 남아 있어 스스로 발견하지도 못한다. -->
-      <div aria-live="polite">
-        <AsyncState
-          :loading="showPlacesSpinner"
-          :error="placesError"
-          :empty="places.length === 0"
-          :empty-text="`${selected.label} 정보를 불러오지 못했습니다.`"
-          @retry="loadPlaces(selected.category)"
-        >
-          <PlaceCarousel :places="places" @select="openPlace" />
-        </AsyncState>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="section-head">
-        <h2 class="section-title tight">방금 올라온 글</h2>
-        <RouterLink to="/posts" class="more">더 볼래요 →</RouterLink>
-      </div>
-
-      <AsyncState
-        :loading="postsLoading"
-        :error="postsError"
-        :empty="latestPosts.length === 0"
-        empty-text="아직 작성된 게시글이 없습니다."
-        @retry="loadPosts"
-      >
-        <ul class="post-list">
-          <li v-for="post in latestPosts" :key="post.id">
-            <RouterLink :to="`/posts/${post.id}`" class="post">
-              <BaseBadge :tone="getTopicBadgeTone(post.topic)">{{ post.topic }}</BaseBadge>
-              <span class="post-title">{{ post.title }}</span>
-
-              <!-- 인증이 없는 익명 게시판이라 작성자는 항상 '익명'이다.
-                   백엔드에 작성자 필드가 없다 — 지어낸 게 아니라 이게 전부다. -->
-              <span class="post-meta">익명</span>
-              <span class="post-meta">조회 {{ post.viewCount.toLocaleString() }}</span>
-              <span class="post-meta">{{ formatRelativeTime(post.createdAt) }}</span>
-            </RouterLink>
+             🔴 시안은 칩이 8개(전체·관광지·문화시설·축제·공연·여행코스·레포츠·숙박·쇼핑·맛집)지만
+             그대로 못 만든다: 맛집은 원본 JSON에 없고, '전체'는 category= 없이 조회하는
+             엔드포인트가 없고, 숙박/쇼핑은 32·38로 별개 contentTypeId다.
+             시안이 없는 데이터를 그린 쪽이므로 실제 7종을 따른다. -->
+        <ul class="chips">
+          <li v-for="item in CATEGORIES" :key="item.contentTypeId">
+            <button
+              type="button"
+              class="chip"
+              :class="{ 'chip-on': item.contentTypeId === selected.contentTypeId }"
+              :aria-pressed="item.contentTypeId === selected.contentTypeId"
+              @click="selectCategory(item)"
+            >
+              {{ item.label }}
+            </button>
           </li>
         </ul>
-      </AsyncState>
+      </div>
     </section>
+
+    <section class="showcase">
+      <div class="row">
+        <div class="section-head">
+          <!-- 화면에는 label. API 요청값(category)이 아니다 — 15번은 '축제공연행사'로 보내지만
+               사용자에게는 '축제·행사'로 보인다. -->
+          <h2 class="section-title">{{ shown.label }}</h2>
+          <RouterLink :to="`/places/${shown.contentTypeId}`" class="more">전체보기</RouterLink>
+        </div>
+
+        <!-- 🔴 aria-live: 칩을 눌러도 화면 아래쪽만 조용히 바뀌므로 스크린리더 사용자는
+             뭔가 바뀐 걸 알 수 없다. 눌린 칩에 포커스가 남아 있어 스스로 발견하지도 못한다. -->
+        <div aria-live="polite">
+          <AsyncState
+            :loading="showPlacesSpinner"
+            :error="placesError"
+            :empty="places.length === 0"
+            :empty-text="`${selected.label} 정보를 불러오지 못했습니다.`"
+            @retry="loadPlaces(selected.category)"
+          >
+            <PlaceCarousel :places="places" @select="selectedPlace = $event" />
+          </AsyncState>
+        </div>
+      </div>
+    </section>
+
+    <section class="recent">
+      <div class="row">
+        <div class="section-head">
+          <h2 class="section-title">방금 올라온 글</h2>
+          <RouterLink to="/posts" class="more">더 볼래요 →</RouterLink>
+        </div>
+
+        <AsyncState
+          :loading="postsLoading"
+          :error="postsError"
+          :empty="latestPosts.length === 0"
+          empty-text="아직 작성된 게시글이 없습니다."
+          @retry="loadPosts"
+        >
+          <ul class="post-list">
+            <li v-for="post in latestPosts" :key="post.id">
+              <RouterLink :to="`/posts/${post.id}`" class="post">
+                <BaseBadge :tone="getTopicBadgeTone(post.topic)">{{ post.topic }}</BaseBadge>
+                <span class="post-title">{{ post.title }}</span>
+
+                <!-- 인증이 없는 익명 게시판이라 작성자는 항상 '익명'이다.
+                     백엔드에 작성자 필드가 없다 — 지어낸 게 아니라 이게 전부다. -->
+                <span class="post-meta">익명</span>
+                <span class="post-meta">조회 {{ post.viewCount.toLocaleString() }}</span>
+                <span class="post-meta">{{ formatRelativeTime(post.createdAt) }}</span>
+              </RouterLink>
+            </li>
+          </ul>
+        </AsyncState>
+      </div>
+    </section>
+
+    <!-- 카드를 누르면 목록 화면으로 보내지 않고 여기서 바로 상세를 띄운다.
+         PlaceListView와 같은 컴포넌트·같은 방식이라 두 화면의 상세가 어긋날 수 없다. -->
+    <PlaceModal :place="selectedPlace" @close="selectedPlace = null" />
   </div>
 </template>
 
 <style scoped>
-/* 흰 판 위에 섹션을 얹는다. 배경(--color-bg)이 회색이라 판이 저절로 떠 보인다. */
-.panel {
-  padding: var(--space-4);
-  margin-bottom: var(--space-3);
-  border-radius: var(--radius-card);
+/* 흰 종이 한 장. 섹션마다 배경을 다시 칠하지 않는다. */
+.home {
   background: var(--color-surface);
 }
 
+/* 가로 정렬만 담당한다. 세로 여백은 섹션마다 다르므로 여기서 주지 않는다
+   (전역 .container는 세로 패딩이 붙어 있어 이 화면에는 쓸 수 없다). */
+.row {
+  width: 100%;
+  max-width: var(--container-width);
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}
+
+/* 시안 화면 01의 히어로 세로 패딩은 56/44다. 아래쪽 44는 칩 줄과 그 밑 섹션 제목
+   사이를 52px(44 + .showcase의 8)까지 벌려 놔서 24로 좁혔다 → 지금 32px. */
 .hero {
+  padding: 56px 0 var(--space-4);
+}
+
+.hero-row {
   display: flex;
   align-items: center;
   gap: var(--space-5);
-  padding: var(--space-5) var(--space-4);
 }
 
 .hero-text {
@@ -309,27 +333,38 @@ loadPlaces(selected.value.category).then(() => {
   min-width: 0;
 }
 
+/* 🔴 이 화면의 흐린 글자들은 굵기가 아니라 명암비 문제였다.
+   Pretendard는 정상 로드되고 굵기도 700/800이 제대로 그려지는데도 흐려 보이는 이유는
+   흰 배경 위에 너무 밝은 회색·파랑을 얹었기 때문이다. 실측(WCAG 기준 4.5:1):
+     .post-meta 1.95 / 카토그램 lead·범례 2.86 / .more 3.04 / 캐러셀 주소 3.04
+     / .cta-chat 3.3 / .eyebrow 3.71
+   굵기만 올려도 1.95:1은 여전히 안 읽힌다. 굵기와 색을 같이 올린다.
+   토큰 자체는 Phase 0 소유라 건드리지 않고, 이 화면이 '어느 토큰을 쓰는지'만 바꾼다. */
+
 .eyebrow {
   margin: 0;
-  color: var(--color-primary);
+  /* --color-primary(#3182f6)는 흰 배경에서 3.71:1로 미달. 한 단계 진한 파랑으로. */
+  color: var(--color-primary-strong);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
+/* 🔴 .tight(-0.03em)를 안 쓴다. 시안은 h1만 -0.035em으로 더 조여져 있다. */
 .hero-title {
   margin: 12px 0 0;
   font-size: 46px;
   font-weight: 800;
   line-height: 1.28;
+  letter-spacing: -0.035em;
   color: var(--color-ink);
 }
 
 .hero-lead {
   max-width: 420px;
   margin: var(--space-3) 0 0;
-  color: var(--color-text-weaker);
+  color: var(--color-text-weak);
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.65;
 }
 
@@ -339,26 +374,26 @@ loadPlaces(selected.value.category).then(() => {
   margin-top: 28px;
   /* 🔴 wrap이 없으면 모바일에서 페이지 전체에 가로 스크롤이 생긴다.
      두 버튼 다 white-space: nowrap이라(BaseButton도 그렇다) 줄어들기를 거부하고,
-     flex 기본값 nowrap이 둘을 한 줄에 붙들어 컨테이너 밖으로 밀어낸다.
-     390px에서 실측: .cta-chat의 오른쪽 끝이 474px. */
+     flex 기본값 nowrap이 둘을 한 줄에 붙들어 컨테이너 밖으로 밀어낸다. */
   flex-wrap: wrap;
 }
 
-/* BaseButton size="lg"와 같은 치수로 맞춘다. 나란히 선 두 버튼의 높이가 1px만 어긋나도
-   눈에 띈다. BaseButton의 lg가 바뀌면 여기도 같이 맞춰야 한다(위 템플릿 주석 참고). */
+/* BaseButton size="md"와 같은 치수로 맞춘다. 나란히 선 두 버튼의 높이가 1px만 어긋나도
+   눈에 띈다. BaseButton의 md가 바뀌면 여기도 같이 맞춰야 한다(위 템플릿 주석 참고). */
 .cta-chat {
-  height: 54px;
-  padding: 0 var(--space-5);
+  height: 44px;
+  padding: 0 var(--space-4);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: none;
   border-radius: var(--radius-btn);
   background: var(--color-primary-weak);
-  color: var(--color-primary);
+  /* 연한 파랑 배경(#eaf2ff) 위라 --color-primary는 3.3:1로 미달한다. */
+  color: var(--color-primary-hover);
   font: inherit;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
@@ -377,8 +412,9 @@ loadPlaces(selected.value.category).then(() => {
   outline-offset: 2px;
 }
 
+/* 시안의 카토그램 카드는 430px다. */
 .hero-visual {
-  width: 472px;
+  width: 430px;
   flex: none;
   /* 로딩 스피너가 떠 있는 동안 카토그램만 한 자리를 비워 둔다.
      안 그러면 데이터가 도착하는 순간 히어로 높이가 튄다. */
@@ -393,7 +429,8 @@ loadPlaces(selected.value.category).then(() => {
 
 .chips {
   list-style: none;
-  margin: 0;
+  /* 시안: 히어로 본문과 칩 줄 사이 36px */
+  margin: 36px 0 0;
   padding: 0;
   display: flex;
   gap: var(--space-2);
@@ -412,7 +449,7 @@ loadPlaces(selected.value.category).then(() => {
   background: var(--color-input-bg);
   color: var(--color-text-weak);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   transition:
     background var(--transition),
     color var(--transition);
@@ -440,6 +477,14 @@ loadPlaces(selected.value.category).then(() => {
   color: #fff;
 }
 
+.showcase {
+  padding: var(--space-2) 0 var(--space-1);
+}
+
+.recent {
+  padding: 28px 0 60px;
+}
+
 .section-head {
   display: flex;
   align-items: baseline;
@@ -448,17 +493,20 @@ loadPlaces(selected.value.category).then(() => {
   margin-bottom: var(--space-3);
 }
 
+/* 🔴 .tight(-0.03em)를 안 쓴다. 시안 h2는 -0.02em이다. */
 .section-title {
   margin: 0;
   font-size: 22px;
   font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--color-ink);
 }
 
 .more {
-  color: var(--color-text-muted);
+  /* --color-text-muted(#8b95a1)는 3.04:1로 미달. 보조 링크 느낌은 유지하면서 4.6:1로. */
+  color: var(--color-text-weaker);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -506,12 +554,16 @@ loadPlaces(selected.value.category).then(() => {
   text-overflow: ellipsis;
   color: var(--color-ink);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .post-meta {
-  color: var(--color-text-faint);
+  /* 🔴 여기가 제일 심했다. --color-text-faint(#adb5bd)를 회색 카드(#f7f8fa) 위에 얹어
+     1.95:1이었다 — 흰 종이에 흰 글씨나 다름없다. 굵기를 아무리 올려도 안 읽힌다.
+     시안이 이 색을 쓰지만 시안은 명암비를 재지 않았다. 6.7:1로 올린다. */
+  color: var(--color-text-weak);
   font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -527,9 +579,13 @@ loadPlaces(selected.value.category).then(() => {
   border: 0;
 }
 
-/* 히어로 2단 → 1단. 카토그램이 472px 고정이라 여기서 접지 않으면 텍스트가 뭉갠다. */
+/* 히어로 2단 → 1단. 카토그램이 430px 고정이라 여기서 접지 않으면 텍스트가 뭉갠다. */
 @media (max-width: 980px) {
   .hero {
+    padding-top: var(--space-5);
+  }
+
+  .hero-row {
     flex-direction: column;
     align-items: stretch;
   }
@@ -546,10 +602,18 @@ loadPlaces(selected.value.category).then(() => {
 
 /* 좁은 화면에서 메타 세 개가 제목을 다 먹는다. 시간만 남긴다. */
 @media (max-width: 640px) {
+  .row {
+    padding: 0 var(--space-3);
+  }
+
   /* 34px로는 "서울을 아는 사람들의"가 한 줄에 안 들어가 '의'만 다음 줄로 떨어진다.
      <br>로 끊어 둔 두 줄이 세 줄이 되면서 의도한 리듬이 깨진다. */
   .hero-title {
     font-size: 28px;
+  }
+
+  .recent {
+    padding-bottom: var(--space-5);
   }
 
   .post {
