@@ -11,7 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { deletePost, fetchPost, updatePost } from '../api/posts'
 import { isNotFound, toErrorMessage } from '../api/errorMessage'
 import { formatDateTime } from '../utils/postTime'
-import { getTopicBadgeTone } from '../constants/topics'
+import { getDistrictTone } from '../constants/districts'
 import { useAsync } from '../composables/useAsync'
 import { usePostEditPermitStore } from '../stores/postEditPermit'
 import AsyncState from '../components/AsyncState.vue'
@@ -28,7 +28,7 @@ const { data: post, loading, error, run: load } = useAsync(fetchPost, null)
 const retryable = computed(() => !isNotFound(error.value))
 
 const date = computed(() => (post.value ? formatDateTime(post.value.createdAt) : ''))
-const tone = computed(() => getTopicBadgeTone(post.value?.topic))
+const tone = computed(() => getDistrictTone(post.value?.district))
 const viewCount = computed(() => post.value?.viewCount.toLocaleString('ko-KR') ?? '')
 
 // 🔴 목업 썸네일은 TourAPI 실제 URL이라 죽어 있을 수 있다. 깨지면 대표 이미지를 통째로 뺀다.
@@ -136,7 +136,7 @@ watch(
           </nav>
 
           <div class="badge-row">
-            <BaseBadge :tone="tone">{{ post.topic }}</BaseBadge>
+            <BaseBadge :tone="tone">{{ post.district }}</BaseBadge>
           </div>
 
           <h1 class="title tight">{{ post.title }}</h1>

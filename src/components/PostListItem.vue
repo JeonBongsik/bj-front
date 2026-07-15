@@ -1,5 +1,5 @@
 <script setup>
-// 게시글 목록의 행 하나 — 썸네일 + 주제 뱃지 + 제목 + 메타
+// 게시글 목록의 행 하나 — 썸네일 + 지역 뱃지 + 제목 + 메타
 //
 // 홈(방금 올라온 글)과 수다방(/posts)이 같은 행을 쓴다.
 // 5단계에 "카드는 addr1+addr2를 보여주는데 검색은 addr1만 본다"는 버그가 있었다.
@@ -8,12 +8,12 @@
 // 🔴 루트가 <li>다. 반드시 <ul> 안에서 써야 한다.
 import { computed, ref, watch } from 'vue'
 import { formatRelativeTime } from '../utils/postTime'
-import { getTopicBadgeTone } from '../constants/topics'
+import { getDistrictTone } from '../constants/districts'
 import BaseBadge from './BaseBadge.vue'
 
 const props = defineProps({
   // api/normalize.js의 normalizePost()를 통과한 게시글.
-  // id/title/content/createdAt/district/topic/viewCount/commentCount가 항상 채워져 있고
+  // id/title/content/createdAt/district/viewCount/commentCount가 항상 채워져 있고
   // thumbnail만 null일 수 있다.
   post: { type: Object, required: true },
 })
@@ -35,7 +35,7 @@ watch(
 const hasThumbnail = computed(() => Boolean(props.post.thumbnail) && !imageFailed.value)
 
 const time = computed(() => formatRelativeTime(props.post.createdAt))
-const tone = computed(() => getTopicBadgeTone(props.post.topic))
+const tone = computed(() => getDistrictTone(props.post.district))
 
 // 조회수는 네 자리를 넘는 글이 있다. 1,204처럼 끊어야 읽힌다.
 const viewCount = computed(() => props.post.viewCount.toLocaleString('ko-KR'))
@@ -57,7 +57,7 @@ const viewCount = computed(() => props.post.viewCount.toLocaleString('ko-KR'))
       <div v-else class="thumb thumb-empty" aria-hidden="true" />
 
       <div class="body">
-        <BaseBadge :tone="tone">{{ post.topic }}</BaseBadge>
+        <BaseBadge :tone="tone">{{ post.district }}</BaseBadge>
         <h3 class="title">{{ post.title }}</h3>
         <p class="meta">
           익명 · 조회 {{ viewCount }} · 댓글 {{ post.commentCount }}<template v-if="time">

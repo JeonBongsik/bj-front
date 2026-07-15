@@ -12,7 +12,7 @@
 // 화면이 시안과 달라 보이던 원인이 그거였다. --color-bg는 홈에서 보이면 안 된다.
 import { computed, ref } from 'vue'
 import { CATEGORIES, getCategoryByName } from '../constants/categories'
-import { getTopicBadgeTone } from '../constants/topics'
+import { getDistrictTone } from '../constants/districts'
 import { fetchPosts } from '../api/posts'
 import { fetchLocations } from '../api/locations'
 import { useAsync } from '../composables/useAsync'
@@ -278,7 +278,7 @@ loadPlaces(selected.value.category).then(() => {
           <ul class="post-list">
             <li v-for="post in latestPosts" :key="post.id">
               <RouterLink :to="`/posts/${post.id}`" class="post">
-                <BaseBadge :tone="getTopicBadgeTone(post.topic)">{{ post.topic }}</BaseBadge>
+                <BaseBadge :tone="getDistrictTone(post.district)">{{ post.district }}</BaseBadge>
                 <span class="post-title">{{ post.title }}</span>
 
                 <!-- 인증이 없는 익명 게시판이라 작성자는 항상 '익명'이다.
