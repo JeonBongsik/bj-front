@@ -12,18 +12,19 @@
 // 🔴 이 컴포넌트는 API를 모른다. submit을 쏠 뿐이고
 // 실제 호출(POST/PUT)과 403 분기는 쓰는 쪽(뷰)이 한다.
 //
-// 🔴 주제(topic)는 백엔드 posts 테이블에 없는 화면 전용 값이다.
+// 🔴 지역(district)은 아직 백엔드 posts 테이블에 없다.
 // 여기서 고른 값은 목업에만 저장되고, 실서버에서는 조용히 버려진 뒤
-// normalize.js가 id 해시로 다시 채운다(api/posts.js의 주석 참고).
+// normalize.js가 id 해시로 다시 채운다. 팀원이 컬럼을 추가하면 해소된다
+// (api/posts.js의 createPost 주석 참고).
 import { computed, ref, watch } from 'vue'
-import { TOPICS } from '../constants/topics'
+import { DISTRICT_ZONES } from '../constants/districts'
 
 const props = defineProps({
   // 수정일 때 기존 값을 채워 넣는다. 작성일 때는 빈 문자열.
   initialTitle: { type: String, default: '' },
   initialContent: { type: String, default: '' },
-  // 비우면 첫 번째 주제로 시작한다.
-  initialTopic: { type: String, default: '' },
+  // 비우면 아무것도 안 고른 상태로 시작한다. 기본값을 넣지 않는 게 중요하다(아래 참고).
+  initialDistrict: { type: String, default: '' },
   // 작성=true, 수정=false
   withPassword: { type: Boolean, default: false },
   submitLabel: { type: String, default: '저장' },
@@ -37,28 +38,31 @@ const emit = defineEmits(['submit', 'cancel'])
 
 const title = ref(props.initialTitle)
 const content = ref(props.initialContent)
-// 주제는 비어 있을 수 없다(select에 빈 선택지가 없다). 기본값을 먼저 넣어 둔다.
-const topic = ref(props.initialTopic || TOPICS[0].value)
+// 🔴 기본값을 넣지 않는다. select를 '강남구'로 시작하면 지역을 신경 쓰지 않은 글이
+// 전부 강남구로 저장되어 뱃지도 홈 카토그램도 거짓말이 된다.
+// 빈 문자열로 두고 canSubmit이 막는다.
+const district = ref(props.initialDistrict)
 const password = ref('')
 
 // 🔴 수정 화면은 글을 비동기로 받아온다. 즉 이 컴포넌트가 마운트될 때는
 // initialTitle이 아직 빈 문자열이고, 나중에 채워진다.
 // 이 watch가 없으면 폼이 영영 비어 있어 저장하는 순간 글이 지워진다.
 watch(
-  () => [props.initialTitle, props.initialContent, props.initialTopic],
-  ([nextTitle, nextContent, nextTopic]) => {
+  () => [props.initialTitle, props.initialContent, props.initialDistrict],
+  ([nextTitle, nextContent, nextDistrict]) => {
     title.value = nextTitle
     content.value = nextContent
-    // 글이 늦게 도착해도 주제 select가 빈 값으로 떨어지지 않게 기본값을 유지한다.
-    topic.value = nextTopic || TOPICS[0].value
+    district.value = nextDistrict
   },
 )
 
-// 제목·내용은 필수. 비밀번호는 작성일 때만 필수.
+// 제목·내용·지역은 필수. 비밀번호는 작성일 때만 필수.
 // 공백만 넣고 저장하는 걸 막으려고 trim으로 본다.
 const canSubmit = computed(() => {
   if (props.loading) return false
   if (!title.value.trim() || !content.value.trim()) return false
+  // 지역은 필수다. 안 고르면 빈 문자열이라 여기서 걸린다.
+  if (!district.value) return false
   if (props.withPassword && !password.value) return false
   return true
 })
@@ -69,7 +73,7 @@ function onSubmit() {
   emit('submit', {
     title: title.value.trim(),
     content: content.value.trim(),
-    topic: topic.value,
+    district: district.value,
     // 수정일 때는 빈 문자열. 쓰는 쪽이 스토어의 비밀번호를 대신 넣는다.
     password: props.withPassword ? password.value : '',
   })
@@ -79,11 +83,14 @@ function onSubmit() {
 <template>
   <!-- @submit.prevent — Enter로 제출되게 하되 페이지가 새로고침되지 않게 한다 -->
   <form class="form" @submit.prevent="onSubmit">
-    <label class="label" for="post-topic">주제</label>
-    <select id="post-topic" v-model="topic" class="input select" :disabled="loading">
-      <option v-for="item in TOPICS" :key="item.value" :value="item.value">
-        {{ item.label }}
-      </option>
+    <label class="label" for="post-district">지역</label>
+    <select id="post-district" v-model="district" class="input select" :disabled="loading">
+      <!-- 🔴 빈 첫 항목이 "필수"를 만든다. disabled라 한 번 고르면 되돌아올 수 없다. -->
+      <option value="" disabled>지역을 선택하세요</option>
+      <!-- 25개를 평평하게 늘어놓으면 원하는 구를 찾기 어렵다. 권역으로 묶어 준다. -->
+      <optgroup v-for="zone in DISTRICT_ZONES" :key="zone.value" :label="zone.value">
+        <option v-for="name in zone.districts" :key="name" :value="name">{{ name }}</option>
+      </optgroup>
     </select>
 
     <label class="label" for="post-title">제목</label>
@@ -149,7 +156,7 @@ function onSubmit() {
   display: block;
   margin-bottom: 9px;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -166,7 +173,7 @@ function onSubmit() {
   background: var(--color-input-bg);
   color: var(--color-ink);
   font: inherit;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 500;
 }
 
@@ -213,14 +220,14 @@ function onSubmit() {
 .hint {
   margin: var(--space-2) 0 0;
   color: var(--color-text-faint);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 
 .error {
   margin: var(--space-3) 0 0;
   color: var(--color-danger);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
 }
 
@@ -238,7 +245,7 @@ function onSubmit() {
   border: none;
   border-radius: var(--radius-input);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
   transition:

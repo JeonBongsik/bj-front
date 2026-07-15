@@ -42,19 +42,22 @@ export async function fetchPost(id) {
 /**
  * 게시글을 작성한다.
  *
- * 🔴 topic은 백엔드 요청 body에 넣지 않는다.
- * posts 테이블에 topic 컬럼이 없어서 모르는 필드를 보내면 422/400이 날 수 있다.
- * 주제는 화면 전용 파생값이므로 목업 모드에서만 인메모리 배열에 보관하고,
- * 실서버 모드에서는 조용히 버려진 뒤 normalize가 id 해시로 다시 채운다.
- * 백엔드에 컬럼이 생기면 아래 client.post의 body에 topic을 추가하면 된다.
+ * 🔴 district는 아직 백엔드 요청 body에 넣지 않는다.
+ * posts 테이블에 district 컬럼이 없다. 팀원 쪽 Pydantic 모델이 extra='forbid'면
+ * 모르는 필드에 422가 나서 글쓰기 자체가 터진다. 컬럼이 확인되기 전에 보내는 건
+ * 이득 없는 도박이라, 목업 모드에서만 인메모리 배열에 보관하고 실서버 모드에서는
+ * 조용히 버려진 뒤 normalize가 id 해시로 다시 채운다.
  *
- * @param {{ title: string, content: string, password: string, topic?: string }} payload
+ * 🔴 컬럼이 생기면 아래 client.post의 body에 district만 추가하면 끝이다.
+ * (updatePost도 같이 고칠 것)
+ *
+ * @param {{ title: string, content: string, password: string, district?: string }} payload
  * @returns {Promise<{ message: string, post_id: number }>}
  */
-export async function createPost({ title, content, password, topic }) {
+export async function createPost({ title, content, password, district }) {
   if (USE_MOCK) {
     const { mockCreatePost } = await import('./mock/posts.mock')
-    return mockCreatePost({ title, content, password, topic })
+    return mockCreatePost({ title, content, password, district })
   }
 
   const response = await client.post('/api/posts', { title, content, password })
@@ -64,16 +67,16 @@ export async function createPost({ title, content, password, topic }) {
 /**
  * 게시글을 수정한다. 비밀번호 불일치 시 403이 발생한다.
  *
- * 🔴 createPost와 같은 이유로 topic은 백엔드 body에서 뺀다.
+ * 🔴 createPost와 같은 이유로 district는 백엔드 body에서 뺀다.
  *
  * @param {number|string} id 게시글 ID
- * @param {{ title: string, content: string, password: string, topic?: string }} payload
+ * @param {{ title: string, content: string, password: string, district?: string }} payload
  * @returns {Promise<{ message: string }>}
  */
-export async function updatePost(id, { title, content, password, topic }) {
+export async function updatePost(id, { title, content, password, district }) {
   if (USE_MOCK) {
     const { mockUpdatePost } = await import('./mock/posts.mock')
-    return mockUpdatePost(id, { title, content, password, topic })
+    return mockUpdatePost(id, { title, content, password, district })
   }
 
   const response = await client.put(`/api/posts/${id}`, { title, content, password })

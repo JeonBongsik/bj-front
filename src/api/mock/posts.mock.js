@@ -275,13 +275,13 @@ export async function mockFetchPost(id) {
 /**
  * 게시글을 작성한다.
  *
- * 🔴 topic은 목업에서만 받는다. 실제 백엔드 POST body에는 넣지 않는다(400 위험).
+ * 🔴 district는 목업에서만 받는다. 실제 백엔드 POST body에는 넣지 않는다(422 위험).
  * 자세한 건 api/posts.js의 createPost 주석 참고.
  *
- * @param {{ title: string, content: string, password: string, topic?: string }} payload
+ * @param {{ title: string, content: string, password: string, district?: string }} payload
  * @returns {Promise<{ message: string, post_id: number }>}
  */
-export async function mockCreatePost({ title, content, password, topic }) {
+export async function mockCreatePost({ title, content, password, district }) {
   await sleep()
 
   const post = {
@@ -290,9 +290,9 @@ export async function mockCreatePost({ title, content, password, topic }) {
     content,
     password,
     created_at: formatCreatedAt(new Date()),
-    // 새 글은 지역을 모른다. null로 두면 normalize.js가 id 해시로 채운다.
-    district: null,
-    topic: topic ?? null,
+    // 폼이 지역을 필수로 받으므로 여기엔 값이 온다. 혹시 없으면 null로 두어
+    // normalize.js가 id 해시로 채우게 한다(폼을 거치지 않는 호출 대비).
+    district: district ?? null,
     thumbnail: null,
   }
   posts.push(post)
@@ -303,10 +303,10 @@ export async function mockCreatePost({ title, content, password, topic }) {
 /**
  * 게시글을 수정한다. 비밀번호가 다르면 403.
  * @param {number|string} id
- * @param {{ title: string, content: string, password: string, topic?: string }} payload
+ * @param {{ title: string, content: string, password: string, district?: string }} payload
  * @returns {Promise<{ message: string }>}
  */
-export async function mockUpdatePost(id, { title, content, password, topic }) {
+export async function mockUpdatePost(id, { title, content, password, district }) {
   await sleep()
 
   const post = findPost(id)
@@ -315,8 +315,9 @@ export async function mockUpdatePost(id, { title, content, password, topic }) {
 
   post.title = title
   post.content = content
-  // topic을 안 넘긴 경우(주제 select가 없는 화면)엔 기존 값을 유지한다.
-  if (topic !== undefined) post.topic = topic
+  // 🔴 district를 안 넘긴 경우(비밀번호 확인용 PUT)엔 기존 값을 유지한다.
+  // 이게 없으면 상세 화면의 확인용 PUT이 지역을 지운다(PostDetailView 참고).
+  if (district !== undefined) post.district = district
   // created_at은 작성 시각이므로 수정해도 그대로 둔다.
 
   return { message: '게시글이 수정되었습니다.' }

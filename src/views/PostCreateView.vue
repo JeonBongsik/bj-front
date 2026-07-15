@@ -16,16 +16,16 @@ const submitting = ref(false)
 // 🔴 폼에 넘기는 건 한국어 문자열이다. 에러 객체가 아니다.
 const errorMessage = ref('')
 
-async function onSubmit({ title, content, topic, password }) {
+async function onSubmit({ title, content, district, password }) {
   submitting.value = true
   errorMessage.value = ''
 
   try {
-    // 🔴 topic은 api/posts.js가 알아서 처리한다.
+    // 🔴 district는 api/posts.js가 알아서 처리한다.
     // 목업에서는 인메모리 배열에 저장하고, 실서버에서는 body에서 빠진다
-    // (posts 테이블에 topic 컬럼이 없어 보내면 422/400 위험).
+    // (posts 테이블에 district 컬럼이 아직 없어 보내면 422/400 위험).
     // 응답은 { message, post_id }다. 방금 쓴 글로 바로 보내준다.
-    const { post_id } = await createPost({ title, content, topic, password })
+    const { post_id } = await createPost({ title, content, district, password })
     router.push(`/posts/${post_id}`)
   } catch (err) {
     errorMessage.value = toErrorMessage(err)
@@ -66,20 +66,20 @@ async function onSubmit({ title, content, topic, password }) {
 .title {
   margin: 0 0 6px;
   color: var(--color-ink);
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 800;
 }
 
 .subtitle {
   margin: 0 0 30px;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
 }
 
 @media (max-width: 640px) {
   .title {
-    font-size: 26px;
+    font-size: 28px;
   }
 }
 </style>

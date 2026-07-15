@@ -77,8 +77,8 @@ async function onSubmit(password) {
     // 그래서 기존 제목·내용을 그대로 담아 PUT을 보내 비밀번호만 검증한다.
     // 내용이 바뀌지 않으므로 무해하고, 틀린 비밀번호를 편집 시작 전에 알려준다.
     //
-    // topic은 일부러 넘기지 않는다. 목업의 mockUpdatePost는 topic이 undefined면
-    // 기존 값을 유지하므로, 확인용 PUT이 주제를 지우지 않는다.
+    // district는 일부러 넘기지 않는다. 목업의 mockUpdatePost는 district가 undefined면
+    // 기존 값을 유지하므로, 확인용 PUT이 지역을 지우지 않는다.
     await updatePost(route.params.id, {
       title: post.value.title,
       content: post.value.content,
@@ -206,7 +206,7 @@ watch(
   align-items: center;
   gap: 6px;
   color: var(--color-text-faint);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -232,7 +232,7 @@ watch(
 .title {
   margin: 0;
   color: var(--color-ink);
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 800;
   line-height: 1.35;
   /* 한글은 단어 중간에서 끊기면 읽기 나쁘다. 다만 URL처럼 긴 토큰은 넘치느니 끊는다. */
@@ -248,7 +248,7 @@ watch(
   padding-bottom: 22px;
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text-faint);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
 }
 
@@ -267,7 +267,7 @@ watch(
   padding-bottom: 30px;
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text);
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.9;
   white-space: pre-line;
   word-break: keep-all;
@@ -302,7 +302,7 @@ watch(
   border: none;
   border-radius: var(--radius-btn);
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -340,7 +340,7 @@ watch(
 
 @media (max-width: 640px) {
   .title {
-    font-size: 26px;
+    font-size: 28px;
   }
 
   .cover {
@@ -348,7 +348,7 @@ watch(
   }
 
   .content {
-    font-size: 16px;
+    font-size: 17px;
     line-height: 1.8;
   }
 }

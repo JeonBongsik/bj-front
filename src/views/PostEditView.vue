@@ -45,9 +45,9 @@ const errorMessage = ref('')
 
 const initialTitle = computed(() => post.value?.title ?? '')
 const initialContent = computed(() => post.value?.content ?? '')
-const initialTopic = computed(() => post.value?.topic ?? '')
+const initialDistrict = computed(() => post.value?.district ?? '')
 
-async function onSubmit({ title, content, topic }) {
+async function onSubmit({ title, content, district }) {
   submitting.value = true
   errorMessage.value = ''
 
@@ -57,7 +57,7 @@ async function onSubmit({ title, content, topic }) {
     await updatePost(postId.value, {
       title,
       content,
-      topic,
+      district,
       password: permittedPassword.value,
     })
     // 편집이 끝났으니 허가를 버린다. 들고 있을 이유가 없다.
@@ -113,7 +113,7 @@ watch(
         <PostForm
           :initial-title="initialTitle"
           :initial-content="initialContent"
-          :initial-topic="initialTopic"
+          :initial-district="initialDistrict"
           submit-label="수정하기"
           :loading="submitting"
           :error-message="errorMessage"
@@ -136,20 +136,20 @@ watch(
 .title {
   margin: 0 0 6px;
   color: var(--color-ink);
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 800;
 }
 
 .subtitle {
   margin: 0 0 30px;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
 }
 
 @media (max-width: 640px) {
   .title {
-    font-size: 26px;
+    font-size: 28px;
   }
 }
 </style>
