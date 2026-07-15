@@ -9,6 +9,7 @@
 // 쿼리 키('district')와 값(자치구 전체 이름)은 constants/districts.js가 단일 출처다.
 // 여기서 '강남'처럼 줄인 이름을 보내면 게시판이 조용히 0건을 그린다.
 import { computed } from 'vue'
+import { RefreshCw } from '@lucide/vue'
 import { DISTRICTS } from '../constants/districts'
 
 const props = defineProps({
@@ -57,7 +58,7 @@ const TILE_LAYOUT = [
 // 🔴 색 스케일을 연속 보간이 아니라 이산 램프로 둔 이유는 A11y다.
 //
 // #f4f7fc → #1f6fe5를 그라디언트로 보간하면 중간쯤에 잉크색으로도 흰색으로도
-// 대비 4.5:1을 못 넘기는 구간이 생긴다. 타일의 숫자는 13.5px 볼드라 large text가
+// 대비 4.5:1을 못 넘기는 구간이 생긴다. 타일의 숫자는 16px 볼드라 large text가
 // 아니어서 4.5:1이 필요한데, 데이터가 하필 그 구간에 떨어지면 읽기 힘든 타일이
 // 조용히 생긴다. 색을 데이터가 정하므로 눈으로 잡히지도 않는다.
 //
@@ -185,6 +186,26 @@ function tileOf(district) {
         <span class="tile-name" aria-hidden="true">{{ shortName(tile.district) }}</span>
         <span class="tile-count" aria-hidden="true">{{ tileOf(tile.district).count }}</span>
       </RouterLink>
+
+      <!-- 격자 오른쪽 아래 2×2가 비어 있다. 서울 모양이 그쪽으로 안 뻗기 때문이라
+           타일이 늘어나도 계속 빌 자리다(TILE_LAYOUT 참고). 그 죽은 공간을 쓴다.
+           span 2를 쓰므로 5·6열과 5·6행에 구를 새로 놓으면 여기와 겹친다.
+
+           🔴 흰 카드 + 점선 테두리로 타일과 확실히 구분한다. 파란 칠에 숫자를 얹으면
+           "게시글 0건인 구"로 읽히고, 눌러도 아무 일이 없어서 고장으로 보인다.
+           이건 데이터가 아니라 주석이다.
+
+           🔴 "매일 리셋돼요"를 뒷받침하는 코드는 어디에도 없다.
+           목업은 새로고침하면 초기 상태로 돌아가고(posts.mock.js는 인메모리 배열이다),
+           실제 백엔드는 SQLite라 계속 쌓인다. 자정에 도는 배치도, 스케줄러도 없다.
+           이 문구는 사용자가 "그대로 넣어달라"고 정한 화면 문구다 — 리셋 코드를 찾다가
+           시간 버리지 말 것. 실제로 매일 비우려면 백엔드에 배치 작업이 필요하다. -->
+      <p class="note">
+        <span class="note-icon" aria-hidden="true">
+          <RefreshCw :size="13" :stroke-width="2.5" />
+        </span>
+        매일 리셋돼요!
+      </p>
     </div>
 
     <footer class="legend">
@@ -217,10 +238,15 @@ function tileOf(district) {
   gap: var(--space-2);
 }
 
+/* 🔴 굵기가 800이 아니라 700이다. 한글은 라틴보다 획이 많아서 작은 크기에 800을 얹으면
+   획 사이가 메워져 뭉갠다("번진" 느낌의 정체다). 카토그램은 이 페이지에서 유일하게
+   "작은 크기 + 800" 조합이라 여기만 흐려 보였다.
+   같은 18px에서 800 → 700으로만 낮춰도 획이 살아나는 걸 확대 비교로 확인했다.
+   섹션 제목(26px)처럼 큰 글자는 800이어도 속공간이 남아 멀쩡하다 — 800은 큰 제목 전용이다. */
 .title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 700;
   color: var(--color-ink);
 }
 
@@ -229,7 +255,7 @@ function tileOf(district) {
   border-radius: var(--radius-pill);
   background: var(--color-primary-weak);
   color: var(--color-primary);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -239,8 +265,8 @@ function tileOf(district) {
 .lead {
   margin: 4px 0 var(--space-3);
   color: var(--color-text-weak);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 500;
 }
 
 .grid {
@@ -249,6 +275,40 @@ function tileOf(district) {
   grid-auto-rows: 46px;
   gap: 6px;
 }
+
+/* 격자의 빈 오른쪽 아래를 채우는 안내. 타일과 같은 격자에 얹히지만 타일이 아니다. */
+.note {
+  grid-column: 5 / span 2;
+  grid-row: 5 / span 2;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 6px;
+  border-radius: 9px;
+  /* 점선 = "이건 데이터가 아니다". 타일은 전부 채워진 파랑이라 한눈에 갈린다. */
+  border: 1px dashed #cdd6e4;
+  background: var(--color-surface);
+  color: var(--color-text-weak);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.note-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-primary-weak);
+  color: var(--color-primary-strong);
+}
+
 
 .tile {
   position: relative;
@@ -283,15 +343,17 @@ function tileOf(district) {
 }
 
 .tile-name {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   /* 서대문·영등포·동대문은 46px 타일보다 넓다. 줄바꿈되면 숫자가 밀려 나간다. */
   white-space: nowrap;
 }
 
+/* 800이 아니라 700이다 — .title과 같은 이유(작은 한글 + 800 = 뭉갬).
+   숫자라 획이 단순해 800의 뭉갬이 덜하지만, 굵기를 낮춰도 눈에 띄기는 충분하다. */
 .tile-count {
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: 700;
 }
 
 .hot-badge {
@@ -302,8 +364,9 @@ function tileOf(district) {
   border-radius: var(--radius-pill);
   background: var(--color-hot);
   color: #fff;
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 11px;
+  /* 800이면 11px에서 뭉갠다. 라틴 대문자라 한글만큼은 아니지만 같은 원리다. */
+  font-weight: 700;
   /* 타일이 hover로 떠오를 때 뱃지가 이웃에 가리지 않게 */
   z-index: 1;
 }
@@ -329,7 +392,7 @@ function tileOf(district) {
   /* 11px짜리 '적음/많음'이 2.86:1이었다. 범례는 색의 뜻을 설명하는 유일한 자리라
      정작 이게 안 읽히면 카토그램 전체가 무슨 말인지 알 수 없어진다. */
   color: var(--color-text-weak);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   /* 두 글자짜리 라벨이라 줄바꿈되면 곧바로 뭉개진다. */
   white-space: nowrap;
@@ -347,7 +410,7 @@ function tileOf(district) {
 .top {
   margin: 0;
   color: var(--color-text-weak);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   /* 구 이름 사이에서 줄바꿈되면 "· 성\n동"처럼 지명이 쪼개진다. 통째로 아랫줄로 내린다. */
   white-space: nowrap;
