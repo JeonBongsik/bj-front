@@ -9,7 +9,6 @@
 // 쿼리 키('district')와 값(자치구 전체 이름)은 constants/districts.js가 단일 출처다.
 // 여기서 '강남'처럼 줄인 이름을 보내면 게시판이 조용히 0건을 그린다.
 import { computed } from 'vue'
-import { RefreshCw } from '@lucide/vue'
 import { DISTRICTS } from '../constants/districts'
 
 const props = defineProps({
@@ -186,26 +185,6 @@ function tileOf(district) {
         <span class="tile-name" aria-hidden="true">{{ shortName(tile.district) }}</span>
         <span class="tile-count" aria-hidden="true">{{ tileOf(tile.district).count }}</span>
       </RouterLink>
-
-      <!-- 격자 오른쪽 아래 2×2가 비어 있다. 서울 모양이 그쪽으로 안 뻗기 때문이라
-           타일이 늘어나도 계속 빌 자리다(TILE_LAYOUT 참고). 그 죽은 공간을 쓴다.
-           span 2를 쓰므로 5·6열과 5·6행에 구를 새로 놓으면 여기와 겹친다.
-
-           🔴 흰 카드 + 점선 테두리로 타일과 확실히 구분한다. 파란 칠에 숫자를 얹으면
-           "게시글 0건인 구"로 읽히고, 눌러도 아무 일이 없어서 고장으로 보인다.
-           이건 데이터가 아니라 주석이다.
-
-           🔴 "매일 리셋돼요"를 뒷받침하는 코드는 어디에도 없다.
-           목업은 새로고침하면 초기 상태로 돌아가고(posts.mock.js는 인메모리 배열이다),
-           실제 백엔드는 SQLite라 계속 쌓인다. 자정에 도는 배치도, 스케줄러도 없다.
-           이 문구는 사용자가 "그대로 넣어달라"고 정한 화면 문구다 — 리셋 코드를 찾다가
-           시간 버리지 말 것. 실제로 매일 비우려면 백엔드에 배치 작업이 필요하다. -->
-      <p class="note">
-        <span class="note-icon" aria-hidden="true">
-          <RefreshCw :size="13" :stroke-width="2.5" />
-        </span>
-        매일 리셋돼요!
-      </p>
     </div>
 
     <footer class="legend">
@@ -275,40 +254,6 @@ function tileOf(district) {
   grid-auto-rows: 46px;
   gap: 6px;
 }
-
-/* 격자의 빈 오른쪽 아래를 채우는 안내. 타일과 같은 격자에 얹히지만 타일이 아니다. */
-.note {
-  grid-column: 5 / span 2;
-  grid-row: 5 / span 2;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 0 6px;
-  border-radius: 9px;
-  /* 점선 = "이건 데이터가 아니다". 타일은 전부 채워진 파랑이라 한눈에 갈린다. */
-  border: 1px dashed #cdd6e4;
-  background: var(--color-surface);
-  color: var(--color-text-weak);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
-}
-
-.note-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--color-primary-weak);
-  color: var(--color-primary-strong);
-}
-
 
 .tile {
   position: relative;
