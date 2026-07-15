@@ -7,7 +7,7 @@
 // 카토그램이 커뮤니티 쪽인 이유는 집계 대상이 장소가 아니라 게시글이기 때문이다.
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { CATEGORIES } from '../constants/categories'
+import { CATEGORIES, getCategoryByName } from '../constants/categories'
 import { getTopicBadgeTone } from '../constants/topics'
 import { fetchPosts } from '../api/posts'
 import { fetchLocations } from '../api/locations'
@@ -37,12 +37,64 @@ const { data: posts, loading: postsLoading, error: postsError, run: loadPosts } 
   [],
 )
 
+// 카테고리별 장소 캐시. 키는 API 요청값(한글 category), 값은 요청 자체(Promise)다.
+//
+// 🔴 배열이 아니라 Promise를 담는 이유: 아직 도착하지 않은 요청도 캐시가 된다.
+// 배열을 담으면 응답이 오기 전에 같은 카테고리를 또 부를 때 캐시에 아무것도 없어
+// 요청이 두 번 나간다(칩 연타, 또는 프리페치와 칩 클릭이 겹칠 때 실제로 일어난다).
+//
+// 공공데이터는 조회 전용이고 세션 중에 바뀌지 않으므로 만료를 둘 이유가 없다.
+// 카테고리당 최대 100건 × 7종이라 다 들고 있어도 부담되지 않는다.
+const placesCache = new Map()
+
+/**
+ * 캐시를 앞에 둔 장소 조회. 두 번째부터는 네트워크를 타지 않는다.
+ * @param {string} category 한글 카테고리명 (label이 아니라 API 요청값)
+ * @returns {Promise<Array>} 장소 배열
+ */
+function fetchLocationsCached(category) {
+  if (!placesCache.has(category)) {
+    placesCache.set(
+      category,
+      // 🔴 실패한 요청을 캐시에 남기면 '다시 시도'를 눌러도 같은 에러가 영원히 되돌아온다.
+      fetchLocations(category).catch((err) => {
+        placesCache.delete(category)
+        throw err
+      }),
+    )
+  }
+
+  return placesCache.get(category)
+}
+
 const {
   data: places,
   loading: placesLoading,
   error: placesError,
   run: loadPlaces,
-} = useAsync(fetchLocations, [])
+} = useAsync(fetchLocationsCached, [])
+
+// 🔴 스피너는 보여줄 게 하나도 없을 때만 띄운다.
+//
+// placesLoading을 그대로 AsyncState에 넘기면 칩을 누를 때마다 캐러셀이 통째로 사라지고
+// 가운데 스피너만 남아 섹션 높이가 무너졌다가 되돌아온다. 400ms짜리 요청에도 화면이
+// 크게 출렁여서 실제 대기보다 훨씬 느리게 느껴진다.
+// 이미 카드가 떠 있다면 그대로 두고 조용히 바꿔치기한다.
+const showPlacesSpinner = computed(() => placesLoading.value && places.value.length === 0)
+
+// 🔴 제목은 selected가 아니라 '지금 화면에 떠 있는 카드'에서 끌어온다.
+//
+// 캐시에 없는 카테고리를 처음 누르면 응답이 오기까지 400ms쯤 걸리는데, 그동안 카드는
+// 이전 카테고리 것이 그대로 떠 있다(스피너로 갈아치우지 않기로 했으므로).
+// 이때 제목만 selected를 따라 먼저 바뀌면 "쇼핑"이라 써놓고 한강공원 사진을 보여주게 된다.
+//
+// 장소 레코드는 저마다 자기 category를 들고 있으므로, 제목을 카드에서 거꾸로 끌어오면
+// 별도 상태 없이 제목과 카드가 항상 같은 순간에 바뀐다(같은 places를 보는 computed라
+// 원리적으로 어긋날 수가 없다). 칩 하이라이트는 selected를 따라 즉시 반응하므로
+// 사용자는 자기 클릭이 먹혔다는 걸 바로 안다.
+//
+// 목록이 비었을 때(첫 로딩·에러)는 기댈 카드가 없으니 selected로 떨어뜨린다.
+const shown = computed(() => getCategoryByName(places.value[0]?.category) ?? selected.value)
 
 // 백엔드가 최신순으로 정렬해서 주므로 앞에서 자르기만 한다. 다시 정렬하지 않는다.
 const latestPosts = computed(() => posts.value.slice(0, LATEST_POST_COUNT))
@@ -74,7 +126,8 @@ function selectCategory(category) {
  * 이어서 둘러볼 수 있고, 거기서 모달이 열린다.
  */
 function openPlace() {
-  router.push(`/places/${selected.value.contentTypeId}`)
+  // selected가 아니라 shown이다 — 사용자가 방금 누른 카드는 화면에 떠 있는 그 카테고리다.
+  router.push(`/places/${shown.value.contentTypeId}`)
 }
 
 /**
@@ -89,10 +142,39 @@ function openChat() {
   window.dispatchEvent(new CustomEvent('localhub:chat-open'))
 }
 
+/**
+ * 화면에 안 띄운 나머지 카테고리를 미리 받아 캐시에 넣는다.
+ * 사용자가 칩을 누를 때쯤이면 이미 도착해 있어서 전환이 네트워크를 안 탄다.
+ *
+ * 🔴 한꺼번에 병렬로 쏘지 않는다. 7개를 동시에 던지면 지금 화면에 필요한 첫 요청과
+ * 대역폭·커넥션을 다투게 되고, 백엔드(Render 무료 티어)도 같이 느려진다.
+ * 어차피 급할 게 없는 요청이므로 하나씩 순서대로 받는다.
+ *
+ * 실패는 삼킨다 — 프리페치는 부가 기능이라, 안 되면 그 카테고리는 칩을 눌렀을 때
+ * 평소대로 받으면 그만이다. 사용자에게 알릴 일이 아니다.
+ */
+async function prefetchOtherCategories() {
+  for (const category of CATEGORIES) {
+    if (placesCache.has(category.category)) continue
+
+    try {
+      await fetchLocationsCached(category.category)
+    } catch {
+      // 다음 카테고리로 넘어간다
+    }
+  }
+}
+
 // 라우트 파라미터가 없는 화면이라 진입 시 한 번만 부르면 된다.
-// 이후 장소 목록은 칩이 다시 부른다.
+// 이후 장소 목록은 칩이 캐시에서 꺼내 쓴다.
 loadPosts()
-loadPlaces(selected.value.category)
+loadPlaces(selected.value.category).then(() => {
+  // 🔴 첫 화면이 다 그려진 다음에 시작한다. 같이 출발시키면 프리페치가 첫 요청을 밀어낸다.
+  // requestIdleCallback이 없는 브라우저(사파리)에서는 그냥 바로 시작한다 —
+  // 늦게 하면 좋을 뿐이지 꼭 한가할 때 해야 하는 일은 아니다.
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(prefetchOtherCategories)
+  else prefetchOtherCategories()
+})
 </script>
 
 <template>
@@ -153,15 +235,15 @@ loadPlaces(selected.value.category)
       <div class="section-head">
         <!-- 화면에는 label. API 요청값(category)이 아니다 — 15번은 '축제공연행사'로 보내지만
              사용자에게는 '축제·행사'로 보인다. -->
-        <h2 class="section-title tight">{{ selected.label }}</h2>
-        <RouterLink :to="`/places/${selected.contentTypeId}`" class="more">전체보기</RouterLink>
+        <h2 class="section-title tight">{{ shown.label }}</h2>
+        <RouterLink :to="`/places/${shown.contentTypeId}`" class="more">전체보기</RouterLink>
       </div>
 
       <!-- 🔴 aria-live: 칩을 눌러도 화면 아래쪽만 조용히 바뀌므로 스크린리더 사용자는
            뭔가 바뀐 걸 알 수 없다. 눌린 칩에 포커스가 남아 있어 스스로 발견하지도 못한다. -->
       <div aria-live="polite">
         <AsyncState
-          :loading="placesLoading"
+          :loading="showPlacesSpinner"
           :error="placesError"
           :empty="places.length === 0"
           :empty-text="`${selected.label} 정보를 불러오지 못했습니다.`"
