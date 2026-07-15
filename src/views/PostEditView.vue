@@ -45,15 +45,21 @@ const errorMessage = ref('')
 
 const initialTitle = computed(() => post.value?.title ?? '')
 const initialContent = computed(() => post.value?.content ?? '')
+const initialTopic = computed(() => post.value?.topic ?? '')
 
-async function onSubmit({ title, content }) {
+async function onSubmit({ title, content, topic }) {
   submitting.value = true
   errorMessage.value = ''
 
   try {
     // 폼이 준 password는 빈 문자열이다(withPassword를 켜지 않았으므로).
     // 스토어에서 꺼낸, 이미 확인된 비밀번호를 대신 넣는다.
-    await updatePost(postId.value, { title, content, password: permittedPassword.value })
+    await updatePost(postId.value, {
+      title,
+      content,
+      topic,
+      password: permittedPassword.value,
+    })
     // 편집이 끝났으니 허가를 버린다. 들고 있을 이유가 없다.
     permit.clear()
     router.push(`/posts/${postId.value}`)
@@ -98,26 +104,52 @@ watch(
 <template>
   <!-- 허가가 없으면 위에서 이미 상세로 돌려보냈다. 잠깐 스쳐 지나가는 프레임에
        빈 폼이 번쩍이지 않도록 아무것도 그리지 않는다. -->
-  <div v-if="hasPermit" class="container">
-    <h1 class="title">게시글 수정</h1>
+  <div v-if="hasPermit" class="page">
+    <div class="container">
+      <h1 class="title tight">글 수정</h1>
+      <p class="subtitle">비밀번호는 이미 확인했어요. 내용만 고치면 됩니다.</p>
 
-    <AsyncState :loading="loading" :error="error" :retryable="retryable" @retry="load(postId)">
-      <PostForm
-        :initial-title="initialTitle"
-        :initial-content="initialContent"
-        submit-label="수정"
-        :loading="submitting"
-        :error-message="errorMessage"
-        @submit="onSubmit"
-        @cancel="onCancel"
-      />
-    </AsyncState>
+      <AsyncState :loading="loading" :error="error" :retryable="retryable" @retry="load(postId)">
+        <PostForm
+          :initial-title="initialTitle"
+          :initial-content="initialContent"
+          :initial-topic="initialTopic"
+          submit-label="수정하기"
+          :loading="submitting"
+          :error-message="errorMessage"
+          @submit="onSubmit"
+          @cancel="onCancel"
+        />
+      </AsyncState>
+    </div>
   </div>
 </template>
 
 <style scoped>
+/* 시안의 수정 화면은 흰 배경이다. 회색 필 입력창(PostForm)이 배경에 녹지 않으려면
+   이 흰 바탕이 반드시 있어야 한다. */
+.page {
+  min-height: 100%;
+  background: var(--color-surface);
+}
+
 .title {
-  margin: 0 0 var(--space-3);
-  font-size: 24px;
+  margin: 0 0 6px;
+  color: var(--color-ink);
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.subtitle {
+  margin: 0 0 30px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: 26px;
+  }
 }
 </style>

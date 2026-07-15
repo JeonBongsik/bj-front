@@ -1,64 +1,170 @@
 <script setup>
-// 홈 화면
-// 담당 범위: 배너 + 7개 카테고리 바로가기 + 최신 게시글
+// 홈 — 히어로(문구 + 자치구 카토그램) / 카테고리 칩 / 장소 캐러셀 / 방금 올라온 글
 //
-// 헤더에는 게시판 링크만 있다(AppHeader.vue 주석 참고).
-// 즉 7개 카테고리 화면으로 가는 유일한 진입로가 아래 바로가기다.
+// 두 축이 한 화면에 같이 있지만 서로 다른 기능이라는 걸 레이아웃으로도 드러낸다:
+//   - 커뮤니티(수다방) : 카토그램, 방금 올라온 글  → /posts
+//   - 공공데이터       : 카테고리 칩, 장소 캐러셀   → /places/:contentTypeId
+// 카토그램이 커뮤니티 쪽인 이유는 집계 대상이 장소가 아니라 게시글이기 때문이다.
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { CATEGORIES } from '../constants/categories'
+import { getTopicBadgeTone } from '../constants/topics'
 import { fetchPosts } from '../api/posts'
+import { fetchLocations } from '../api/locations'
 import { useAsync } from '../composables/useAsync'
+import { formatRelativeTime } from '../utils/postTime'
 import AsyncState from '../components/AsyncState.vue'
-import PostListItem from '../components/PostListItem.vue'
+import BaseBadge from '../components/BaseBadge.vue'
+import BaseButton from '../components/BaseButton.vue'
+import DistrictCartogram from '../components/DistrictCartogram.vue'
+import PlaceCarousel from '../components/PlaceCarousel.vue'
 
 // 홈에 띄울 최신 게시글 수. 전체 목록은 /posts가 담당한다.
-const LATEST_POST_COUNT = 5
+const LATEST_POST_COUNT = 4
 
-// loading/error/실패 시 비우기는 useAsync가 처리한다.
-const { data: posts, loading, error, run: load } = useAsync(fetchPosts, [])
+// 캐러셀에 띄울 카테고리. 홈은 맛보기라 한 종류만 보여주고 나머지는 칩으로 보낸다.
+// 🔴 화면에는 label, API에는 category. 15번을 '축제·행사'로 요청하면 에러 없이 0건이 온다.
+const SHOWCASE = CATEGORIES[0]
+
+const router = useRouter()
+
+// 카토그램과 '방금 올라온 글'이 같은 목록을 쓴다. 요청은 한 번이다.
+const { data: posts, loading: postsLoading, error: postsError, run: loadPosts } = useAsync(
+  fetchPosts,
+  [],
+)
+
+const {
+  data: places,
+  loading: placesLoading,
+  error: placesError,
+  run: loadPlaces,
+} = useAsync(fetchLocations, [])
 
 // 백엔드가 최신순으로 정렬해서 주므로 앞에서 자르기만 한다. 다시 정렬하지 않는다.
 const latestPosts = computed(() => posts.value.slice(0, LATEST_POST_COUNT))
 
+/**
+ * 캐러셀 카드 클릭 시.
+ *
+ * 🔴 장소 상세 모달(PlaceModal)을 띄우지 않는다. 홈은 맛보기 줄이고, 모달을 띄우면
+ * 사용자가 카드 하나만 보고 다시 홈에 갇힌다. 목록 화면으로 보내면 같은 카테고리를
+ * 이어서 둘러볼 수 있고, 거기서 모달이 열린다.
+ */
+function openPlace() {
+  router.push(`/places/${SHOWCASE.contentTypeId}`)
+}
+
+/**
+ * 챗봇 위젯을 연다.
+ *
+ * 🔴 ChatWidget은 Track C 소유라 여기서 상태를 직접 건드릴 수 없고, 위젯의 열림 상태는
+ * 스토어가 아니라 컴포넌트 안의 ref다. 그래서 전역 이벤트로 신호만 보낸다.
+ * ChatWidget이 'localhub:chat-open'을 듣고 스스로 열어야 이 버튼이 동작한다.
+ * (Track C에 리스너 추가를 요청해 둔 상태 — 그 전까지 이 버튼은 아무 일도 하지 않는다)
+ */
+function openChat() {
+  window.dispatchEvent(new CustomEvent('localhub:chat-open'))
+}
+
 // 라우트 파라미터가 없는 화면이라 진입 시 한 번만 부르면 된다.
-load()
+loadPosts()
+loadPlaces(SHOWCASE.category)
 </script>
 
 <template>
   <div class="container">
-    <section class="banner">
-      <h1 class="banner-title">지역정보 공유 커뮤니티 LocalHub</h1>
-      <p class="banner-text">서울의 볼거리를 둘러보고, 게시판에서 의견을 나눠 보세요.</p>
+    <section class="panel hero">
+      <div class="hero-text">
+        <p class="eyebrow">SEOUL · 공공데이터 기반 지역 커뮤니티</p>
+        <h1 class="hero-title tight">서울을 아는 사람들의<br />익명 정보 광장</h1>
+        <p class="hero-lead">
+          회원가입 없이 자유롭게. 관광지·맛집·축제 정보를 주민과 여행자가 함께 나눕니다.
+        </p>
+
+        <div class="cta">
+          <BaseButton to="/posts" size="lg">게시판 구경하기</BaseButton>
+
+          <!-- 🔴 여기만 BaseButton을 안 쓴다.
+               시안의 보조 CTA는 연한 파랑(tonal)인데 BaseButton에는 filled/ghost/danger뿐이고
+               ghost는 회색 필이다. BaseButton은 Phase 0 소유라 변형을 추가할 수 없다.
+               scoped CSS로 색만 덮는 방법도 있지만, 그러면 .variant-ghost:hover와
+               특정도가 동점이라 어느 쪽이 이길지가 번들러의 CSS 삽입 순서에 달리게 된다 —
+               지금은 우연히 맞아도 나중에 조용히 뒤집힌다.
+               tonal 변형 추가는 Phase 0에 요청해 두고, 그때 이 버튼을 BaseButton으로 되돌린다. -->
+          <button type="button" class="cta-chat" @click="openChat">챗봇한테 물어보기</button>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <!-- 로딩 중에 카토그램을 그리면 25개 구가 전부 0건으로 보인다.
+             그건 "아직 모른다"가 아니라 "글이 없다"는 거짓말이라 상태를 먼저 태운다. -->
+        <AsyncState :loading="postsLoading" :error="postsError" @retry="loadPosts">
+          <DistrictCartogram :posts="posts" />
+        </AsyncState>
+      </div>
     </section>
 
-    <section class="section">
-      <h2 class="section-title">카테고리</h2>
+    <section class="panel">
+      <h2 class="sr-only">카테고리</h2>
       <!-- 라우트에는 contentTypeId, 화면에는 label.
            한글을 URL에 넣지 않으려고 라우트를 숫자로 잡았다. -->
-      <ul class="category-grid">
+      <ul class="chips">
         <li v-for="item in CATEGORIES" :key="item.contentTypeId">
-          <RouterLink :to="`/places/${item.contentTypeId}`" class="category-link">
+          <RouterLink
+            :to="`/places/${item.contentTypeId}`"
+            class="chip"
+            :class="{ 'chip-on': item.contentTypeId === SHOWCASE.contentTypeId }"
+          >
             {{ item.label }}
           </RouterLink>
         </li>
       </ul>
     </section>
 
-    <section class="section">
+    <section class="panel">
       <div class="section-head">
-        <h2 class="section-title">최신 게시글</h2>
-        <RouterLink to="/posts" class="more-link">더보기</RouterLink>
+        <h2 class="section-title tight">{{ SHOWCASE.label }}</h2>
+        <RouterLink :to="`/places/${SHOWCASE.contentTypeId}`" class="more">전체보기</RouterLink>
       </div>
 
       <AsyncState
-        :loading="loading"
-        :error="error"
+        :loading="placesLoading"
+        :error="placesError"
+        :empty="places.length === 0"
+        :empty-text="`${SHOWCASE.label} 정보를 불러오지 못했습니다.`"
+        @retry="loadPlaces(SHOWCASE.category)"
+      >
+        <PlaceCarousel :places="places" @select="openPlace" />
+      </AsyncState>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <h2 class="section-title tight">방금 올라온 글</h2>
+        <RouterLink to="/posts" class="more">더 볼래요 →</RouterLink>
+      </div>
+
+      <AsyncState
+        :loading="postsLoading"
+        :error="postsError"
         :empty="latestPosts.length === 0"
         empty-text="아직 작성된 게시글이 없습니다."
-        @retry="load"
+        @retry="loadPosts"
       >
         <ul class="post-list">
-          <PostListItem v-for="post in latestPosts" :key="post.id" :post="post" />
+          <li v-for="post in latestPosts" :key="post.id">
+            <RouterLink :to="`/posts/${post.id}`" class="post">
+              <BaseBadge :tone="getTopicBadgeTone(post.topic)">{{ post.topic }}</BaseBadge>
+              <span class="post-title">{{ post.title }}</span>
+
+              <!-- 인증이 없는 익명 게시판이라 작성자는 항상 '익명'이다.
+                   백엔드에 작성자 필드가 없다 — 지어낸 게 아니라 이게 전부다. -->
+              <span class="post-meta">익명</span>
+              <span class="post-meta">조회 {{ post.viewCount.toLocaleString() }}</span>
+              <span class="post-meta">{{ formatRelativeTime(post.createdAt) }}</span>
+            </RouterLink>
+          </li>
         </ul>
       </AsyncState>
     </section>
@@ -66,59 +172,148 @@ load()
 </template>
 
 <style scoped>
-.banner {
+/* 흰 판 위에 섹션을 얹는다. 배경(--color-bg)이 회색이라 판이 저절로 떠 보인다. */
+.panel {
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
   padding: var(--space-5) var(--space-4);
-  margin-bottom: var(--space-5);
-  border-radius: var(--radius-md);
-  background: var(--color-primary-weak);
-  text-align: center;
 }
 
-.banner-title {
+.hero-text {
+  flex: 1;
+  /* flex 자식의 min-width 기본값은 auto라, 안의 긴 글이 줄어들기를 거부해
+     카토그램을 밀어낸다. 0으로 낮춰 텍스트가 먼저 줄어들게 한다. */
+  min-width: 0;
+}
+
+.eyebrow {
   margin: 0;
-  font-size: 28px;
   color: var(--color-primary);
+  font-size: 15px;
+  font-weight: 700;
 }
 
-.banner-text {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-weak);
+.hero-title {
+  margin: 12px 0 0;
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1.28;
+  color: var(--color-ink);
 }
 
-.section {
-  margin-bottom: var(--space-5);
+.hero-lead {
+  max-width: 420px;
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-weaker);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.65;
 }
 
-.section-title {
-  margin: 0 0 var(--space-3);
-  font-size: 18px;
+.cta {
+  display: flex;
+  gap: 10px;
+  margin-top: 28px;
+  /* 🔴 wrap이 없으면 모바일에서 페이지 전체에 가로 스크롤이 생긴다.
+     두 버튼 다 white-space: nowrap이라(BaseButton도 그렇다) 줄어들기를 거부하고,
+     flex 기본값 nowrap이 둘을 한 줄에 붙들어 컨테이너 밖으로 밀어낸다.
+     390px에서 실측: .cta-chat의 오른쪽 끝이 474px. */
+  flex-wrap: wrap;
 }
 
-.category-grid {
+/* BaseButton size="lg"와 같은 치수로 맞춘다. 나란히 선 두 버튼의 높이가 1px만 어긋나도
+   눈에 띈다. BaseButton의 lg가 바뀌면 여기도 같이 맞춰야 한다(위 템플릿 주석 참고). */
+.cta-chat {
+  height: 54px;
+  padding: 0 var(--space-5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-btn);
+  background: var(--color-primary-weak);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+
+.cta-chat:hover {
+  background: #dbe9ff;
+  color: var(--color-primary-hover);
+}
+
+.cta-chat:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.hero-visual {
+  width: 472px;
+  flex: none;
+  /* 로딩 스피너가 떠 있는 동안 카토그램만 한 자리를 비워 둔다.
+     안 그러면 데이터가 도착하는 순간 히어로 높이가 튄다. */
+  min-height: 420px;
+  display: flex;
+  align-items: center;
+}
+
+.hero-visual > * {
+  width: 100%;
+}
+
+.chips {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  /* 7개가 넓은 화면에서 한 줄, 좁아지면 자연히 접힌다. */
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  display: flex;
   gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
-.category-link {
+.chip {
   display: block;
-  padding: var(--space-3) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-  color: var(--color-text);
-  text-align: center;
+  padding: 10px 18px;
+  border-radius: var(--radius-input);
+  background: var(--color-input-bg);
+  color: var(--color-text-weak);
+  font-size: 14px;
+  font-weight: 600;
   text-decoration: none;
+  transition:
+    background var(--transition),
+    color var(--transition);
 }
 
-.category-link:hover {
-  border-color: var(--color-primary);
+.chip:hover {
+  background: var(--color-primary-weak);
   color: var(--color-primary);
+}
+
+/* 아래 캐러셀에 지금 떠 있는 카테고리. 선택 상태가 아니라 "여기 보이는 게 이것"이라는 표시다. */
+.chip-on {
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.chip-on:hover {
+  background: var(--color-primary-hover);
+  color: #fff;
 }
 
 .section-head {
@@ -129,18 +324,22 @@ load()
   margin-bottom: var(--space-3);
 }
 
-/* .section-head 안에서는 제목의 아래 여백을 .section-head가 대신 준다. */
-.section-head .section-title {
-  margin-bottom: 0;
+.section-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--color-ink);
 }
 
-.more-link {
-  color: var(--color-text-weak);
+.more {
+  color: var(--color-text-muted);
   font-size: 14px;
+  font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.more-link:hover {
+.more:hover {
   color: var(--color-primary);
 }
 
@@ -148,10 +347,93 @@ load()
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
+.post {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 18px 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-fill);
+  text-decoration: none;
+  transition: background var(--transition);
+}
+
+.post:hover {
+  background: var(--color-primary-weak);
+}
+
+.post:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.post-title {
+  flex: 1;
+  /* 제목이 길면 메타를 밀어내는 대신 한 줄로 잘린다. */
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.post-meta {
+  color: var(--color-text-faint);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 히어로 2단 → 1단. 카토그램이 472px 고정이라 여기서 접지 않으면 텍스트가 뭉갠다. */
+@media (max-width: 980px) {
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-title {
+    font-size: 34px;
+  }
+
+  .hero-visual {
+    width: 100%;
+    min-height: 0;
+  }
+}
+
+/* 좁은 화면에서 메타 세 개가 제목을 다 먹는다. 시간만 남긴다. */
+@media (max-width: 640px) {
+  /* 34px로는 "서울을 아는 사람들의"가 한 줄에 안 들어가 '의'만 다음 줄로 떨어진다.
+     <br>로 끊어 둔 두 줄이 세 줄이 되면서 의도한 리듬이 깨진다. */
+  .hero-title {
+    font-size: 28px;
+  }
+
+  .post {
+    padding: var(--space-3);
+  }
+
+  .post-meta:not(:last-child) {
+    display: none;
+  }
+}
 </style>

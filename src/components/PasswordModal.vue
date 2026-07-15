@@ -11,13 +11,17 @@
 // 🔴 이 컴포넌트는 API를 모른다. submit을 쏠 뿐이고,
 // 실제 호출(PUT/DELETE)과 403 분기는 쓰는 쪽(PostDetailView)이 한다.
 import { ref, watch } from 'vue'
+import { Lock } from '@lucide/vue'
 import BaseModal from './BaseModal.vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
-  title: { type: String, default: '' },
+  title: { type: String, default: '비밀번호를 입력해 주세요' },
   description: { type: String, default: '' },
   submitLabel: { type: String, default: '확인' },
+  // 되돌릴 수 없는 동작(삭제)일 때 확인 버튼을 빨갛게 한다.
+  // 삭제와 수정이 똑같이 생긴 파란 확인 버튼이면 손이 먼저 나간다.
+  danger: { type: Boolean, default: false },
   // 요청이 진행 중인 동안 중복 제출을 막는다
   loading: { type: Boolean, default: false },
   // 🔴 이미 한국어로 변환된 문자열을 받는다. 에러 객체가 아니다.
@@ -46,21 +50,32 @@ function onSubmit() {
 </script>
 
 <template>
-  <!-- initial-focus로 입력란을 지정한다. BaseModal이 열릴 때 여기에 포커스한다.
-       직접 focus()를 부르면 BaseModal의 nextTick 포커스와 경합이 난다. -->
+  <!-- 시안의 비밀번호 모달은 폭 400px다(장소 상세 팝업 440px보다 좁다).
+       initial-focus로 입력란을 지정한다 — 직접 focus()를 부르면 BaseModal의
+       nextTick 포커스와 경합이 나서 패널이 포커스를 도로 가져간다. -->
   <BaseModal
     :open="open"
     :label="title"
+    :max-width="400"
     initial-focus="input[type='password']"
     @close="emit('close')"
   >
     <div class="content">
-      <h2 class="title">{{ title }}</h2>
+      <!-- 자물쇠는 "왜 막혔는지"를 글자보다 빨리 알린다.
+           의미는 아래 제목이 다 말하므로 아이콘 자체는 장식이다(aria-hidden). -->
+      <div class="icon-badge" aria-hidden="true">
+        <Lock :size="24" :stroke-width="2.5" />
+      </div>
+
+      <h2 class="title tight">{{ title }}</h2>
       <p v-if="description" class="description">{{ description }}</p>
 
       <!-- @submit.prevent — Enter로 제출되게 하되 페이지가 새로고침되지 않게 한다 -->
       <form @submit.prevent="onSubmit">
-        <label class="label" for="post-password">비밀번호</label>
+        <!-- 라벨을 화면에서 감춘다. 제목이 이미 "비밀번호를 입력해 주세요"라
+             바로 아래 "비밀번호" 라벨은 같은 말을 두 번 하는 꼴이다.
+             스크린리더에는 입력란의 이름이 필요하므로 지우지는 않는다. -->
+        <label class="sr-only" for="post-password">비밀번호</label>
         <input
           id="post-password"
           v-model="password"
@@ -70,15 +85,21 @@ function onSubmit() {
           :disabled="loading"
         />
 
-        <!-- 🔴 403은 모달 안에 띄운다. 모달을 닫고 화면 어딘가에 띄우면
-             사용자가 비밀번호를 다시 입력하러 돌아와야 한다. -->
+        <!-- 🔴 403은 모달 안에 띄운다(401이 아니다 — 백엔드 규약).
+             모달을 닫고 화면 어딘가에 띄우면 사용자가 비밀번호를 다시 입력하러
+             돌아와야 한다. -->
         <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
         <div class="actions">
           <button type="button" class="button cancel" :disabled="loading" @click="emit('close')">
             취소
           </button>
-          <button type="submit" class="button confirm" :disabled="!password || loading">
+          <button
+            type="submit"
+            class="button confirm"
+            :class="{ danger }"
+            :disabled="!password || loading"
+          >
             {{ loading ? '확인 중…' : submitLabel }}
           </button>
         </div>
@@ -89,81 +110,137 @@ function onSubmit() {
 
 <style scoped>
 .content {
-  padding: var(--space-4);
+  padding: 32px 30px 26px;
+}
+
+.icon-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-card);
+  background: var(--color-primary-weak);
+  color: var(--color-primary);
 }
 
 .title {
-  margin: 0;
-  font-size: 18px;
-  /* 닫기 버튼과 겹치지 않게 */
-  padding-right: var(--space-4);
+  /* 닫기 버튼과 겹치지 않게 오른쪽을 비워 둔다. */
+  margin: 0 var(--space-4) 0 0;
+  color: var(--color-ink);
+  font-size: 21px;
+  font-weight: 800;
 }
 
 .description {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-weak);
-  font-size: 14px;
-}
-
-.label {
-  display: block;
-  margin: var(--space-3) 0 var(--space-1);
-  font-size: 14px;
+  margin: var(--space-2) 0 20px;
+  color: var(--color-text-muted);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.6;
 }
 
 .input {
   width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
+  padding: 15px 18px;
+  border: none;
+  border-radius: var(--radius-input);
+  background: var(--color-input-bg);
+  color: var(--color-ink);
   font: inherit;
+  font-size: 16px;
+  /* 시안의 마스킹 점은 널찍하게 벌어져 있다. */
+  letter-spacing: 0.35em;
 }
 
-.input:focus {
+.input:focus-visible {
   outline: 2px solid var(--color-primary);
-  outline-offset: -1px;
+  outline-offset: -2px;
 }
 
 .input:disabled {
-  background: var(--color-bg);
+  color: var(--color-text-faint);
 }
 
 .error {
   margin: var(--space-2) 0 0;
   color: var(--color-danger);
   font-size: 14px;
+  font-weight: 500;
 }
 
 .actions {
   display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+  gap: 9px;
+  margin-top: 20px;
 }
 
+/* 취소와 확인이 같은 폭으로 나뉜다. 시안의 모달 버튼은 알약이 아니라 넓은 블록이다. */
 .button {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  flex: 1;
+  padding: 15px;
+  border: none;
+  border-radius: var(--radius-input);
   font: inherit;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .button:disabled {
   cursor: default;
-  opacity: 0.6;
 }
 
 .cancel {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: var(--color-input-bg);
+  color: var(--color-text-weak);
+}
+
+.cancel:hover:not(:disabled) {
+  background: var(--color-border);
+  color: var(--color-ink);
 }
 
 .confirm {
-  border: 1px solid var(--color-primary);
   background: var(--color-primary);
-  color: var(--color-surface);
+  color: #fff;
+}
+
+.confirm:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.confirm.danger {
+  background: var(--color-danger);
+}
+
+.confirm.danger:hover:not(:disabled) {
+  /* --color-danger의 진한 변형 토큰이 없다. 살짝 가라앉히는 정도로 둔다. */
+  opacity: 0.9;
+}
+
+.confirm:disabled {
+  background: var(--color-border);
+  color: var(--color-text-faint);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 </style>

@@ -2,8 +2,8 @@
 // 게시글 입력 폼 — 작성과 수정이 함께 쓴다
 //
 // 🔴 비밀번호 칸은 작성할 때만 뜬다(withPassword).
-// 수정은 8단계 상세 화면의 모달에서 이미 비밀번호를 확인했고,
-// 확인된 값이 postEditPermit 스토어에 담겨 있다. 두 번 물을 이유가 없다.
+// 수정은 상세 화면의 모달에서 이미 비밀번호를 확인했고, 확인된 값이
+// postEditPermit 스토어에 담겨 있다. 두 번 물을 이유가 없다.
 // 애초에 응답에 password가 오지 않으므로 기존 비밀번호를 폼에 채울 수도 없다.
 //
 // 🔴 비밀번호는 평문으로 다룬다. 해싱하지 않는다 —
@@ -11,12 +11,19 @@
 //
 // 🔴 이 컴포넌트는 API를 모른다. submit을 쏠 뿐이고
 // 실제 호출(POST/PUT)과 403 분기는 쓰는 쪽(뷰)이 한다.
+//
+// 🔴 주제(topic)는 백엔드 posts 테이블에 없는 화면 전용 값이다.
+// 여기서 고른 값은 목업에만 저장되고, 실서버에서는 조용히 버려진 뒤
+// normalize.js가 id 해시로 다시 채운다(api/posts.js의 주석 참고).
 import { computed, ref, watch } from 'vue'
+import { TOPICS } from '../constants/topics'
 
 const props = defineProps({
   // 수정일 때 기존 값을 채워 넣는다. 작성일 때는 빈 문자열.
   initialTitle: { type: String, default: '' },
   initialContent: { type: String, default: '' },
+  // 비우면 첫 번째 주제로 시작한다.
+  initialTopic: { type: String, default: '' },
   // 작성=true, 수정=false
   withPassword: { type: Boolean, default: false },
   submitLabel: { type: String, default: '저장' },
@@ -30,16 +37,20 @@ const emit = defineEmits(['submit', 'cancel'])
 
 const title = ref(props.initialTitle)
 const content = ref(props.initialContent)
+// 주제는 비어 있을 수 없다(select에 빈 선택지가 없다). 기본값을 먼저 넣어 둔다.
+const topic = ref(props.initialTopic || TOPICS[0].value)
 const password = ref('')
 
 // 🔴 수정 화면은 글을 비동기로 받아온다. 즉 이 컴포넌트가 마운트될 때는
 // initialTitle이 아직 빈 문자열이고, 나중에 채워진다.
 // 이 watch가 없으면 폼이 영영 비어 있어 저장하는 순간 글이 지워진다.
 watch(
-  () => [props.initialTitle, props.initialContent],
-  ([nextTitle, nextContent]) => {
+  () => [props.initialTitle, props.initialContent, props.initialTopic],
+  ([nextTitle, nextContent, nextTopic]) => {
     title.value = nextTitle
     content.value = nextContent
+    // 글이 늦게 도착해도 주제 select가 빈 값으로 떨어지지 않게 기본값을 유지한다.
+    topic.value = nextTopic || TOPICS[0].value
   },
 )
 
@@ -58,6 +69,7 @@ function onSubmit() {
   emit('submit', {
     title: title.value.trim(),
     content: content.value.trim(),
+    topic: topic.value,
     // 수정일 때는 빈 문자열. 쓰는 쪽이 스토어의 비밀번호를 대신 넣는다.
     password: props.withPassword ? password.value : '',
   })
@@ -67,12 +79,20 @@ function onSubmit() {
 <template>
   <!-- @submit.prevent — Enter로 제출되게 하되 페이지가 새로고침되지 않게 한다 -->
   <form class="form" @submit.prevent="onSubmit">
+    <label class="label" for="post-topic">주제</label>
+    <select id="post-topic" v-model="topic" class="input select" :disabled="loading">
+      <option v-for="item in TOPICS" :key="item.value" :value="item.value">
+        {{ item.label }}
+      </option>
+    </select>
+
     <label class="label" for="post-title">제목</label>
     <input
       id="post-title"
       v-model="title"
       type="text"
       class="input"
+      placeholder="어떤 이야기인가요?"
       :disabled="loading"
       maxlength="100"
     />
@@ -82,22 +102,25 @@ function onSubmit() {
       id="post-content"
       v-model="content"
       class="input textarea"
-      rows="12"
+      rows="8"
+      placeholder="자유롭게 적어 주세요"
       :disabled="loading"
     />
 
     <!-- 작성할 때만. 수정은 이미 확인했다. -->
     <template v-if="withPassword">
-      <label class="label" for="post-password">비밀번호</label>
+      <label class="label" for="post-password">수정용 비밀번호</label>
       <input
         id="post-password"
         v-model="password"
         type="password"
-        class="input"
+        class="input password"
         autocomplete="off"
         :disabled="loading"
       />
-      <p class="hint">수정·삭제할 때 필요합니다. 잊지 마세요.</p>
+      <!-- 🔴 평문 저장을 사용자에게 그대로 알린다. 과제에 명시된 의도된 설계이므로
+           숨기지 않는다. 시안의 마이크로카피를 그대로 쓴다. -->
+      <p class="hint">이 글을 수정·삭제할 때 사용해요 · 교육용 프로젝트라 평문으로 저장됩니다</p>
     </template>
 
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
@@ -114,88 +137,156 @@ function onSubmit() {
 </template>
 
 <style scoped>
+/* 🔴 시안의 작성 화면은 카드가 아니다. 흰 페이지 위에 회색 필 입력창만 얹혀 있다.
+   그래서 폼 자체에는 배경도 테두리도 주지 않는다.
+   대신 입력창(--color-input-bg)이 배경에 녹지 않으려면 부모 화면이 흰색이어야 한다 —
+   PostCreateView/PostEditView가 .page로 흰 배경을 깔아 주는 것을 전제로 한다. */
 .form {
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  max-width: 760px;
 }
 
 .label {
   display: block;
-  margin-bottom: var(--space-1);
+  margin-bottom: 9px;
+  color: var(--color-text);
   font-size: 14px;
+  font-weight: 700;
 }
 
 .label:not(:first-child) {
-  margin-top: var(--space-3);
+  margin-top: 22px;
 }
 
+/* 시안의 입력창은 테두리가 없다. 회색 필 자체가 입력 가능한 자리를 알린다. */
 .input {
   width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
+  padding: 15px 18px;
+  border: none;
+  border-radius: var(--radius-input);
+  background: var(--color-input-bg);
+  color: var(--color-ink);
   font: inherit;
+  font-size: 16px;
+  font-weight: 500;
 }
 
-.input:focus {
+.input::placeholder {
+  color: var(--color-text-faint);
+  font-weight: 500;
+}
+
+/* 테두리가 없으므로 포커스는 안쪽 링으로 표시한다.
+   바깥쪽으로 그리면 옆 요소와 겹친다. */
+.input:focus-visible {
   outline: 2px solid var(--color-primary);
-  outline-offset: -1px;
+  outline-offset: -2px;
 }
 
 .input:disabled {
-  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+/* appearance를 끄면 네이티브 화살표가 사라지므로 직접 그린다.
+   (select 안에는 아이콘 컴포넌트를 넣을 수 없다) */
+.select {
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23adb5bd' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  cursor: pointer;
+  appearance: none;
 }
 
 .textarea {
+  min-height: 160px;
   /* 세로로만 늘리게 한다. 가로로 늘리면 폼이 깨진다. */
   resize: vertical;
-  line-height: 1.6;
+  line-height: 1.8;
+}
+
+/* 비밀번호는 짧다. 입력란이 폼 전체 폭이면 빈칸만 넓어 보인다. */
+.password {
+  max-width: 300px;
+  letter-spacing: 0.35em;
 }
 
 .hint {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-weak);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-faint);
   font-size: 13px;
+  font-weight: 500;
 }
 
 .error {
   margin: var(--space-3) 0 0;
   color: var(--color-danger);
   font-size: 14px;
+  font-weight: 500;
 }
 
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+  gap: 10px;
+  margin-top: 32px;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
 }
 
 .button {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  padding: 15px 30px;
+  border: none;
+  border-radius: var(--radius-input);
   font: inherit;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .button:disabled {
   cursor: default;
-  opacity: 0.6;
 }
 
 .cancel {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: var(--color-input-bg);
+  color: var(--color-text-weak);
+}
+
+.cancel:hover:not(:disabled) {
+  background: var(--color-border);
+  color: var(--color-ink);
 }
 
 .confirm {
-  border: 1px solid var(--color-primary);
   background: var(--color-primary);
-  color: var(--color-surface);
+  color: #fff;
+}
+
+.confirm:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.confirm:disabled {
+  background: var(--color-border);
+  color: var(--color-text-faint);
+}
+
+@media (max-width: 640px) {
+  .actions {
+    /* 좁은 화면에서 두 버튼이 나란히 서면 각자 너무 좁아진다. */
+    flex-direction: column-reverse;
+  }
+
+  .button {
+    width: 100%;
+  }
 }
 </style>
