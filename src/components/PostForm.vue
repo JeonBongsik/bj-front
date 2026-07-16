@@ -109,7 +109,7 @@ function onSubmit() {
       id="post-content"
       v-model="content"
       class="input textarea"
-      rows="8"
+      rows="5"
       placeholder="자유롭게 적어 주세요"
       :disabled="loading"
     />
@@ -154,20 +154,23 @@ function onSubmit() {
 
 .label {
   display: block;
-  margin-bottom: 9px;
+  margin-bottom: 7px;
   color: var(--color-text);
   font-size: 16px;
   font-weight: 700;
 }
 
+/* 🔴 필드 간격은 "취소/등록하기가 스크롤 없이 보이는가"가 기준이다.
+   작성 화면은 필드가 4개(지역·제목·내용·비밀번호)라 여기서 4px만 늘려도
+   버튼이 접힌 화면 아래로 밀린다. */
 .label:not(:first-child) {
-  margin-top: 22px;
+  margin-top: 16px;
 }
 
 /* 시안의 입력창은 테두리가 없다. 회색 필 자체가 입력 가능한 자리를 알린다. */
 .input {
   width: 100%;
-  padding: 15px 18px;
+  padding: 13px 18px;
   border: none;
   border-radius: var(--radius-input);
   background: var(--color-input-bg);
@@ -205,7 +208,7 @@ function onSubmit() {
 }
 
 .textarea {
-  min-height: 160px;
+  min-height: 120px;
   /* 세로로만 늘리게 한다. 가로로 늘리면 폼이 깨진다. */
   resize: vertical;
   line-height: 1.8;
@@ -218,14 +221,14 @@ function onSubmit() {
 }
 
 .hint {
-  margin: var(--space-2) 0 0;
+  margin: 6px 0 0;
   color: var(--color-text-faint);
   font-size: 15px;
   font-weight: 500;
 }
 
 .error {
-  margin: var(--space-3) 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--color-danger);
   font-size: 16px;
   font-weight: 500;
@@ -235,13 +238,13 @@ function onSubmit() {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 32px;
-  padding-top: var(--space-4);
+  margin-top: 20px;
+  padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
 }
 
 .button {
-  padding: 15px 30px;
+  padding: 13px 30px;
   border: none;
   border-radius: var(--radius-input);
   font: inherit;

@@ -100,7 +100,18 @@ const showPlacesSpinner = computed(() => placesLoading.value && places.value.len
 const shown = computed(() => getCategoryByName(places.value[0]?.category) ?? selected.value)
 
 // 백엔드가 최신순으로 정렬해서 주므로 앞에서 자르기만 한다. 다시 정렬하지 않는다.
-const latestPosts = computed(() => posts.value.slice(0, LATEST_POST_COUNT))
+//
+// 화면에 그대로 찍을 문자열까지 여기서 만들어 둔다. 템플릿에서 함수를 부르면
+// 시각이 깨졌는지 확인하느라(v-if) formatRelativeTime을 한 줄에 두 번 부르게 된다.
+const latestPosts = computed(() =>
+  posts.value.slice(0, LATEST_POST_COUNT).map((post) => ({
+    ...post,
+    // 네 자리를 넘는 글이 있다. 1,204처럼 끊어야 읽힌다.
+    views: post.viewCount.toLocaleString('ko-KR'),
+    // 🔴 시각이 깨졌으면 ''이 온다(postTime.js). 템플릿이 이걸 v-if로 거른다.
+    time: formatRelativeTime(post.createdAt),
+  })),
+)
 
 /**
  * 칩을 눌러 캐러셀의 카테고리를 바꾼다.
@@ -282,11 +293,19 @@ loadPlaces(selected.value.category).then(() => {
                 <BaseBadge :tone="getDistrictTone(post.district)">{{ post.district }}</BaseBadge>
                 <span class="post-title">{{ post.title }}</span>
 
-                <!-- 인증이 없는 익명 게시판이라 작성자는 항상 '익명'이다.
-                     백엔드에 작성자 필드가 없다 — 지어낸 게 아니라 이게 전부다. -->
-                <span class="post-meta">익명</span>
-                <span class="post-meta">조회 {{ post.viewCount.toLocaleString() }}</span>
-                <span class="post-meta">{{ formatRelativeTime(post.createdAt) }}</span>
+                <!-- 🔴 여기 있던 '익명'을 뺐다. 인증이 없는 익명 게시판이라 네 줄이
+                     예외 없이 전부 '익명'이었다 — 같은 글자가 네 번 박혀 있을 뿐
+                     읽는 사람에게 아무것도 알려주지 않았다. 줄마다 달라지는 것만 남긴다.
+
+                     🔴 조회와 시간을 한 덩어리로 묶는다. 예전에는 둘이 각자 flex 아이템이라
+                     .post의 gap(16px)에 더해 각자의 min-width가 남긴 빈칸까지 벌어져
+                     실제로 64~92px이 떴다. 게다가 조회수 자릿수에 따라 줄마다 달랐다.
+                     이제 간격은 가운뎃점 하나로 고정이고 모든 줄이 같다. -->
+                <span class="post-meta">
+                  <span class="post-views">조회 {{ post.views }}</span>
+                  <!-- 시각이 깨졌으면 가운뎃점만 남지 않게 통째로 뺀다 -->
+                  <span v-if="post.time" class="post-time">{{ post.time }}</span>
+                </span>
               </RouterLink>
             </li>
           </ul>
@@ -558,7 +577,18 @@ loadPlaces(selected.value.category).then(() => {
   font-weight: 700;
 }
 
+/* 🔴 조회·시간을 담는 한 덩어리. 예전에는 이게 각 메타 조각에 붙는 클래스였고
+   조각마다 min-width로 칸을 잡아 뒀는데(조회 84px, 시간 80px), 그 칸에 남는 빈자리가
+   .post의 gap(16px) 위에 그대로 얹혀 둘 사이가 64~92px까지 벌어졌다.
+   칸을 없애고 하나로 묶으면 간격을 가운뎃점 하나가 정한다.
+
+   min-width가 있던 이유(줄마다 열이 흔들린다)는 이제 성립하지 않는다.
+   메타가 flex의 마지막 아이템이고 제목이 flex:1이라 이 덩어리는 저절로 오른쪽 끝에
+   붙는다 — 즉 줄마다 오른쪽 변이 이미 맞는다. 안쪽에 맞출 열이 더는 없다. */
 .post-meta {
+  display: flex;
+  align-items: center;
+
   /* 🔴 여기가 제일 심했다. --color-text-faint(#adb5bd)를 회색 카드(#f7f8fa) 위에 얹어
      1.95:1이었다 — 흰 종이에 흰 글씨나 다름없다. 굵기를 아무리 올려도 안 읽힌다.
      시안이 이 색을 쓰지만 시안은 명암비를 재지 않았다. 6.7:1로 올린다. */
@@ -566,6 +596,18 @@ loadPlaces(selected.value.category).then(() => {
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
+  /* 폭이 같은 숫자를 쓴다. 안 그러면 '조회 1,111'과 '조회 9,999'의 폭이 미묘하게 달라
+     자릿수가 같은데도 줄마다 가운뎃점 위치가 어긋난다. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* 조회와 시간을 잇는 가운뎃점. 수다방(PostListItem)이 메타를 '조회 N · 2일 전'으로
+   잇는 그 구분자다 — 두 화면이 같은 것을 같은 방법으로 말한다.
+   간격은 6+점+6 ≈ 16px로 고정이라 조회수가 몇 자리든 모든 줄이 같다. */
+.post-time::before {
+  content: '·';
+  margin: 0 6px;
+  color: var(--color-text-faint);
 }
 
 .sr-only {
@@ -621,8 +663,21 @@ loadPlaces(selected.value.category).then(() => {
     padding: var(--space-3);
   }
 
-  .post-meta:not(:last-child) {
+  /* 🔴 좁은 화면에서는 조회를 접고 시간만 남긴다.
+     360px 기준으로 뱃지(60) + 메타 전체(114) + gap(32)를 빼면 제목에 90px밖에 안 남아
+     다섯 글자쯤에서 말줄임이 걸린다. 제목이 목록의 본론이므로 조회가 자리를 양보한다.
+
+     선택자가 .post-views인 이유: 예전 마크업은 메타 조각이 셋이라
+     `.post-meta:not(:last-child)`로 앞의 둘을 접었는데, 이제 .post-meta는 셋을 담는
+     한 덩어리라 그 선택자는 아무것도 안 잡는다(항상 마지막 자식이다).
+
+     시간만 남으면 앞의 가운뎃점은 이을 게 없어 고아가 된다. 같이 지운다. */
+  .post-views {
     display: none;
+  }
+
+  .post-time::before {
+    content: none;
   }
 }
 </style>

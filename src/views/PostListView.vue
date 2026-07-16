@@ -60,9 +60,11 @@ const filtered = computed(() => {
     if (district.value && post.district !== district.value) return false
     if (!keyword) return true
 
-    const title = (post.title ?? '').toLowerCase()
-    const content = (post.content ?? '').toLowerCase()
-    return title.includes(keyword) || content.includes(keyword)
+    // 🔴 제목만 검색한다. 본문은 일부러 뺐다.
+    // 목록이 보여주는 건 제목뿐이라, 본문에만 검색어가 있는 글은 왜 걸렸는지
+    // 화면에서 알 길이 없다("압구정 브런치집"이 '웨이팅' 검색에 뜨는 식).
+    // 보이는 것만 검색해야 하이라이트도 거짓말을 하지 않는다.
+    return (post.title ?? '').toLowerCase().includes(keyword)
   })
 
   // 인기순은 파생 viewCount 기준이다. 어댑터가 항상 채워 주므로(normalize.js)
@@ -138,12 +140,23 @@ load()
       <div class="toolbar">
         <div class="search">
           <Search class="search-icon" :size="18" aria-hidden="true" />
+          <!-- 🔴 v-model을 쓰지 않는다. 한글이 조합 중에 검색되지 않기 때문이다.
+               v-model(vModelText)은 compositionstart에 플래그를 세우고 조합이 끝날 때까지
+               input 이벤트를 버린다(`if (e.target.composing) return`). 그래서 "망원"을 치면
+               ㅁ→마→망 내내 모델이 비어 있고, 다 치고 손을 떼면 마지막 음절이 조합 상태로
+               남아 영영 반영되지 않는다. 엔터를 눌러야 compositionend가 터져 그제야 검색된다.
+               영문·숫자는 조합이 없어 멀쩡하고 한글만 이 증상이 난다.
+
+               :value + @input으로 직접 묶으면 조합 중에도 값이 흐른다.
+               대신 "망ㅇ" 같은 중간 상태로도 검색이 도는데, 이건 의도한 손해다 —
+               한 글자 늦게 도는 것보다 잠깐 0건이 스치는 편이 낫다. -->
           <input
-            v-model="query"
+            :value="query"
             type="search"
             class="search-input"
             placeholder="어떤 이야기가 궁금하세요?"
             aria-label="게시글 검색"
+            @input="query = $event.target.value"
           />
         </div>
 
@@ -172,7 +185,9 @@ load()
              이 h2를 읽으므로, 각 행의 제목이 h3로 자연스럽게 이어진다. -->
         <h2 class="sr-only">게시글 목록</h2>
         <ul class="post-list">
-          <PostListItem v-for="post in paged" :key="post.id" :post="post" />
+          <!-- keyword를 넘기면 행이 제목의 맞은 글자를 강조한다.
+               홈은 검색이 없어 안 넘기고, 그러면 강조도 없다. -->
+          <PostListItem v-for="post in paged" :key="post.id" :post="post" :keyword="query" />
         </ul>
 
         <Pagination :current-page="page" :total-pages="totalPages" @change="page = $event" />

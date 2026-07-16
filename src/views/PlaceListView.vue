@@ -10,18 +10,17 @@ import { useRoute } from 'vue-router'
 import { Search } from '@lucide/vue'
 import { getCategoryByContentTypeId } from '../constants/categories'
 import { formatAddress } from '../utils/formatAddress'
-import { fetchLocations } from '../api/locations'
+import { fetchLocations, LOCATIONS_LIMIT } from '../api/locations'
 import { useAsync } from '../composables/useAsync'
 import AsyncState from '../components/AsyncState.vue'
-import BaseBadge from '../components/BaseBadge.vue'
 import Pagination from '../components/Pagination.vue'
 import PlaceCard from '../components/PlaceCard.vue'
 import PlaceModal from '../components/PlaceModal.vue'
 
 const route = useRoute()
 
-// 한 페이지에 4열 × 3줄. 시안 그리드가 4열이므로 배수로 잘라야 마지막 줄이 안 비뚤어진다.
-const PAGE_SIZE = 12
+// 한 페이지에 4열 × 2줄. 시안 그리드가 4열이므로 배수로 잘라야 마지막 줄이 안 비뚤어진다.
+const PAGE_SIZE = 8
 
 // 라우트 파라미터(contentTypeId) → API 요청값(한글 category) 변환.
 // 지원하지 않는 값이면 undefined가 되므로 화면에서 분기 처리한다.
@@ -78,6 +77,20 @@ const emptyText = computed(() =>
   query.value.trim() ? '검색 결과가 없습니다. 다른 검색어를 입력해 보세요.' : '표시할 장소가 없습니다.',
 )
 
+// 🔴 응답이 상한(LOCATIONS_LIMIT)에 걸렸으면 이게 전부가 아니다.
+// 예전 문구는 이 길이를 "총 100곳"이라고 단언했는데, 관광지 원본은 783건이므로
+// 화면이 "서울 관광지는 100곳"이라고 거짓말을 하고 있었다.
+//
+// 지금 데이터에서 상한 미만은 여행코스(51건)뿐이고 나머지 6종은 전부 정확히 100이다.
+// 백엔드가 상한을 올리면 이 분기는 저절로 안 탄다 — 숫자를 여기 박지 않은 이유다.
+const capped = computed(() => places.value.length >= LOCATIONS_LIMIT)
+
+// '추렸어요' 한 단어가 "이게 전부는 아니다"를 떠안는다. 상한 미만일 때만 단언한다.
+// '곳'에 받침이 있어 '을 추렸어요'/'이에요' 둘 다 조사 분기 없이 붙는다.
+const countPhrase = computed(() =>
+  capped.value ? `${places.value.length}곳을 추렸어요` : `${places.value.length}곳이에요`,
+)
+
 // 선택된 장소. null이면 모달이 닫힌 상태다.
 // 상세 API가 없으므로 목록 레코드를 그대로 넘긴다 — 추가 호출이 없다.
 const selectedPlace = ref(null)
@@ -106,28 +119,51 @@ watch(
 <template>
   <div class="container">
     <template v-if="matched">
-      <div class="heading">
-        <!-- 화면에는 label. 15번의 label은 '축제·행사'다. -->
-        <h1 class="title tight">{{ matched.label }}</h1>
-        <BaseBadge tone="gray">공공데이터</BaseBadge>
-      </div>
+      <!-- 🔴 여기 있던 '공공데이터' 회색 뱃지를 제목 위 아이브로우로 올렸다.
+           이 화면이 무슨 데이터인지 말하는 관용구는 홈 히어로가 이미 갖고 있다
+           (HomeView의 .eyebrow — "SEOUL · 공공데이터 기반 지역 커뮤니티", 파란 800).
+           사용자는 홈 칩 → 전체보기로 바로 여기 오는데, 같은 신호를 뱃지라는 다른
+           형태로 말하고 있었다. 34px h1 옆의 14px 회색 알약이 제목 베이스라인과
+           싸우던 것도 같은 원인이다.
 
-      <!-- 건수는 데이터를 받은 뒤에만 말할 수 있다.
-           로딩·에러 중의 "총 0곳"은 사실이 아니라 아직 모르는 것이다. -->
+           시안 화면 06은 'h1 + 공공데이터 뱃지'지만 시안에는 홈 아이브로우와의
+           대조가 없었다. 출처 표기라는 역할은 그대로 남고 형태만 화면 간에 통일된다. -->
+      <p class="eyebrow">SEOUL · 공공데이터</p>
+
+      <!-- 화면에는 label. 15번의 label은 '축제·행사'다. -->
+      <h1 class="title tight">{{ matched.label }}</h1>
+
+      <!-- 출처는 아이브로우가, 검색 방법은 검색창 placeholder가 이미 말한다.
+           여기는 label이 못 하는 "그래서 뭐가 들어 있는데?"에만 답한다 —
+           그래서 7개 화면이 같은 문구를 쓰지 않고 카테고리마다 다르다.
+           문구와 그 실측 근거는 constants/categories.js에 있다.
+
+           건수는 데이터를 받은 뒤에만 말할 수 있다.
+           로딩·에러 중의 "0곳"은 사실이 아니라 아직 모르는 것이다.
+           그동안은 desc만 남는다(문구가 늘어날 뿐 자리는 안 흔들린다). -->
       <p class="lede">
-        서울시가 제공하는 {{ matched.label }} 정보예요<template v-if="!loading && !error">
-          · 총 {{ places.length }}곳</template>
+        {{ matched.desc }}<template v-if="!loading && !error"> {{ countPhrase }}</template>
       </p>
 
       <div class="search">
+        <!-- 🔴 label 안에 아이콘을 absolute로 얹는다. 예전에는 label이 직접 flex라
+             아이콘·입력창이 나란히 서고 label의 padding(14px 18px)이 높이를 정했다 —
+             그래서 이 검색창만 53px이고 수다방 것은 44px이었다. 두 화면을 오가면
+             검색창이 커졌다 작아진다. 이제 높이는 input이 정하고(44px) label은
+             자리만 잡으므로 두 화면이 같은 치수로 그려진다.
+             label로 감싸는 건 그대로다 — 아이콘 위를 눌러도 입력창에 포커스가 간다. -->
         <label class="search-field">
-          <Search class="search-icon" :size="15" aria-hidden="true" />
+          <Search class="search-icon" :size="18" aria-hidden="true" />
+          <!-- 🔴 v-model이 아닌 이유: 한글 조합 중에는 v-model이 값을 흘리지 않아
+               "북촌"을 다 치고 손을 떼도 검색이 안 되고 엔터를 눌러야 도는 증상이 난다.
+               (PostListView의 같은 자리에 자세한 설명이 있다) -->
           <input
-            v-model="query"
+            :value="query"
             type="search"
             class="search-input"
             placeholder="이름이나 주소로 검색"
             :aria-label="`${matched.label} 검색`"
+            @input="query = $event.target.value"
           />
         </label>
 
@@ -144,7 +180,9 @@ watch(
       >
         <ul class="grid">
           <li v-for="place in paged" :key="place.id">
-            <PlaceCard :place="place" @select="selectedPlace = $event" />
+            <!-- keyword를 넘기면 카드가 제목·주소의 맞은 글자를 강조한다.
+                 홈 캐러셀은 검색이 없어 안 넘기고, 그러면 강조도 없다. -->
+            <PlaceCard :place="place" :keyword="query" @select="selectedPlace = $event" />
           </li>
         </ul>
 
@@ -163,16 +201,20 @@ watch(
 </template>
 
 <style scoped>
-.heading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-1);
+/* HomeView의 .eyebrow와 같은 치수·같은 색이다. 같은 역할이므로 같게 그린다.
+   --color-primary(#3182f6)는 흰 배경에서 3.71:1로 미달이라 한 단계 진한 파랑을 쓴다
+   (HomeView의 .eyebrow 주석 참고). */
+.eyebrow {
+  margin: 0;
+  color: var(--color-primary-strong);
+  font-size: 17px;
+  font-weight: 800;
 }
 
-/* 시안의 페이지 h1은 30px/800. 전역 타이포 상향(style.css 주석 참고) 2회로 34px이다. */
+/* 시안의 페이지 h1은 30px/800. 전역 타이포 상향(style.css 주석 참고) 2회로 34px이다.
+   위 간격 12px은 홈 히어로의 아이브로우–h1 간격과 같다. */
 .title {
-  margin: 0;
+  margin: 12px 0 var(--space-1);
   font-size: 34px;
   font-weight: 800;
   color: var(--color-ink);
@@ -192,35 +234,36 @@ watch(
   margin-bottom: 26px;
 }
 
-/* 시안: 테두리 없는 회색 필 입력창.
-   label로 감싸서 필 어디를 눌러도 입력창에 포커스가 간다. */
+/* 🔴 아래 세 규칙은 PostListView의 .search / .search-icon / .search-input과
+   같은 치수여야 한다. 두 화면의 검색창이 다르게 생길 이유가 없다.
+   한쪽을 고치면 다른 쪽도 같이 고칠 것. */
 .search-field {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  position: relative;
   flex: 1;
   max-width: 440px;
-  padding: 14px 18px;
-  border-radius: var(--radius-input);
-  background: var(--color-input-bg);
-}
-
-/* 포커스 링은 입력창이 아니라 필 전체에 그린다 —
-   테두리가 없어 input 자신에 링을 그리면 필 안에 링이 뜬 것처럼 보인다. */
-.search-field:focus-within {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+  /* 검색어가 길어도 필드가 오른쪽 건수를 밀어내지 않게 한다. */
+  min-width: 0;
 }
 
 .search-icon {
-  flex: none;
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
   color: var(--color-text-faint);
+  /* 아이콘 위를 클릭해도 입력란에 포커스가 가게 한다. */
+  pointer-events: none;
 }
 
+/* 시안: 테두리 없는 회색 필 입력창. 높이는 여기서 정한다. */
 .search-input {
   width: 100%;
+  height: 44px;
+  /* 왼쪽은 아이콘 자리를 비워 둔다. */
+  padding: 0 var(--space-3) 0 42px;
   border: none;
-  background: none;
+  border-radius: var(--radius-input);
+  background: var(--color-input-bg);
   color: var(--color-ink);
   font: inherit;
   font-size: 17px;
@@ -229,11 +272,14 @@ watch(
 
 .search-input::placeholder {
   color: var(--color-text-faint);
+  font-weight: 500;
 }
 
-.search-input:focus {
-  /* 링은 .search-field가 그린다 */
-  outline: none;
+/* 테두리가 없으므로 링을 안쪽에 그린다(offset: -2px). 바깥에 그리면 회색 필과
+   링 사이가 떠 보인다. PostListView도 같은 값이다. */
+.search-input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .search-count {

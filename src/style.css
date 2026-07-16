@@ -35,6 +35,10 @@
   --color-primary-hover: #1b64da;
   --color-primary-strong: #1f6fe5;
   --color-primary-weak: #eaf2ff;
+  /* weak보다 한 단계 진한 파랑. 검색어 하이라이트 배경처럼
+     흰 카드 위에서 "칠했다"는 게 보여야 하는 자리에 쓴다.
+     잉크(#191f28) 위 대비 11:1로 넉넉히 통과한다. */
+  --color-primary-tint: #b8d8ff;
 
   /* 텍스트 — 잉크(제목)에서 흐린 메타까지 6단계.
      단계가 많아 보이지만 시안이 실제로 이만큼 쓴다. */

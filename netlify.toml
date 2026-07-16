@@ -2,6 +2,17 @@
   command = "npm run build"
   publish = "dist"
 
+# 🔴 .env는 .gitignore에 걸려 있어 Netlify 빌드 머신에 올라가지 않는다.
+# 여기서 안 주면 빌드된 번들의 VITE_API_BASE_URL이 undefined가 되고,
+# client.js가 프로덕션에서 baseURL을 ''로 떨어뜨려 API 호출이 전부 깨진다
+# (localhost 폴백은 프로덕션에서 일부러 막아 뒀다).
+#
+# 두 값 다 비밀이 아니다 — Render 주소는 공개 URL이고 목업 스위치는 불리언이다.
+# 비밀 값이 생기면 여기 넣지 말고 Netlify UI의 환경변수를 쓸 것.
+[build.environment]
+  VITE_API_BASE_URL = "https://bj-back-5ldx.onrender.com"
+  VITE_USE_MOCK = "false"
+
 # SPA(History 모드) — 모든 경로를 index.html로 넘겨 새로고침 시 404를 막는다.
 [[redirects]]
   from = "/*"

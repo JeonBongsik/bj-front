@@ -10,11 +10,16 @@ import { computed } from 'vue'
 import { formatRelativeTime } from '../utils/postTime'
 import { getDistrictTone } from '../constants/districts'
 import BaseBadge from './BaseBadge.vue'
+import HighlightText from './HighlightText.vue'
 
 const props = defineProps({
   // api/normalize.js의 normalizePost()를 통과한 게시글.
   // id/title/content/createdAt/district/viewCount/commentCount가 항상 채워져 있다.
   post: { type: Object, required: true },
+
+  // 제목에서 강조할 검색어. 수다방만 넘기고 홈은 넘기지 않는다(검색이 없으므로).
+  // 빈 문자열이면 splitByKeyword가 조각 하나를 주므로 지금까지와 똑같이 그려진다.
+  keyword: { type: String, default: '' },
 })
 
 const time = computed(() => formatRelativeTime(props.post.createdAt))
@@ -28,7 +33,10 @@ const viewCount = computed(() => props.post.viewCount.toLocaleString('ko-KR'))
   <li class="item">
     <RouterLink :to="`/posts/${post.id}`" class="link">
       <BaseBadge :tone="tone">{{ post.district }}</BaseBadge>
-      <h3 class="title">{{ post.title }}</h3>
+      <!-- 검색어가 없으면(홈) 평범한 제목 한 줄과 똑같이 그려진다. -->
+      <h3 class="title">
+        <HighlightText :text="post.title" :keyword="keyword" />
+      </h3>
       <p class="meta">
         익명 · 조회 {{ viewCount }} · 댓글 {{ post.commentCount }}<template v-if="time">
           · {{ time }}</template

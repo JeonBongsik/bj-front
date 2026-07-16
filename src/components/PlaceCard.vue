@@ -13,6 +13,7 @@
 import { computed } from 'vue'
 import { formatAddress } from '../utils/formatAddress'
 import PlaceImage from './PlaceImage.vue'
+import HighlightText from './HighlightText.vue'
 
 const props = defineProps({
   // /api/locations 레코드 하나
@@ -20,6 +21,9 @@ const props = defineProps({
   // 이미지 높이(px). 시안 그리드는 158px.
   // 🔴 홈 캐러셀(Track D)이 다른 치수로 쓰므로 하드코딩하지 않는다.
   imageHeight: { type: Number, default: 158 },
+
+  // 강조할 검색어. 목록 화면만 넘기고 홈 캐러셀은 넘기지 않는다(검색이 없으므로).
+  keyword: { type: String, default: '' },
 })
 
 // 카드 클릭 → 상세 모달. 모달을 띄우는 건 목록 화면의 일이다.
@@ -42,10 +46,12 @@ const address = computed(() => formatAddress(props.place))
     />
 
     <div class="body">
-      <h3 class="title tight">{{ place.title }}</h3>
+      <!-- 🔴 제목과 주소 둘 다 강조한다. 검색이 둘 다 보고 거르므로(PlaceListView),
+           제목만 칠하면 주소가 맞아서 걸린 카드가 "왜 떴는지" 알 수 없다. -->
+      <h3 class="title tight"><HighlightText :text="place.title" :keyword="keyword" /></h3>
 
       <!-- 주소가 없는 카드가 정상이다 (여행코스는 전부 없음) -->
-      <p v-if="address" class="meta">{{ address }}</p>
+      <p v-if="address" class="meta"><HighlightText :text="address" :keyword="keyword" /></p>
     </div>
   </button>
 </template>

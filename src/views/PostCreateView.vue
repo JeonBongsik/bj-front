@@ -63,22 +63,24 @@ async function onSubmit({ title, content, district, password }) {
 }
 
 .title {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   color: var(--color-ink);
-  font-size: 34px;
+  font-size: 28px;
   font-weight: 800;
 }
 
+/* 🔴 제목·설명을 키우면 아래 폼의 버튼이 접힌 화면 밖으로 밀린다.
+   작성 화면은 "스크롤 없이 등록하기가 보이는 것"을 우선한다. */
 .subtitle {
-  margin: 0 0 30px;
+  margin: 0 0 18px;
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 500;
 }
 
 @media (max-width: 640px) {
   .title {
-    font-size: 30px;
+    font-size: 26px;
   }
 }
 </style>

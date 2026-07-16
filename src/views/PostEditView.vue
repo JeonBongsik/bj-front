@@ -133,23 +133,25 @@ watch(
   background: var(--color-surface);
 }
 
+/* 작성 화면(PostCreateView)과 같은 리듬을 쓴다. 두 화면은 같은 폼을 공유하므로
+   한쪽만 헐거우면 버튼 위치가 화면마다 달라 보인다. */
 .title {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   color: var(--color-ink);
-  font-size: 34px;
+  font-size: 28px;
   font-weight: 800;
 }
 
 .subtitle {
-  margin: 0 0 30px;
+  margin: 0 0 18px;
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 500;
 }
 
 @media (max-width: 640px) {
   .title {
-    font-size: 30px;
+    font-size: 26px;
   }
 }
 </style>
